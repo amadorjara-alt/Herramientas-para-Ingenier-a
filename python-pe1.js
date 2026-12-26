@@ -116,5 +116,5 @@ export function buildPythonPE1(base, lesson) {
       ])
     ]}
   ];
-  return {...base,short:"Fundamentos de Python 1",intro:"Cuatro módulos de fundamentos, retos con Python real, trazas y evaluaciones originales. Preparación independiente para PCEP.",source:"Ruta propia alineada al temario PE1 compartido por el estudiante. No es material oficial de Cisco Networking Academy ni una certificación PCEP.",sourceUrl:"https://www.netacad.com/",units};
+  return {...base,short:"Fundamentos de Programación",intro:"Cuatro módulos de fundamentos, retos con Python real, trazas y evaluaciones originales. Preparación independiente para PCEP.",source:"Ruta propia alineada al temario PE1 compartido por el estudiante. No es material oficial de Cisco Networking Academy ni una certificación PCEP.",sourceUrl:"https://www.netacad.com/",units};
 }
