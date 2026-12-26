@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#172335">
 <title>Ingeniería Studio · Aprende y practica</title>
-<link rel="stylesheet" href="./academy.css">
+<link rel="stylesheet" href="./academy.css?v=pe1">
 </head>
 <body>
 <div class="shell">
@@ -43,16 +43,18 @@
     <button data-mode="sim" role="tab" id="sim-tab">Simulador</button>
   </div>
   <section id="learn-panel" class="content-panel">
-    <div class="card theory"><h2>Conceptos clave</h2><p id="theory"></p><div class="callout"><span class="callout-icon">i</span><div><strong>Ejemplo resuelto</strong><p>Explora el código, ejecútalo y modifica los valores para comprender el resultado.</p></div></div>
-    <div class="sample-head"><span id="example-file">analisis.R</span><button id="load-example" class="mini-btn">Probar ejemplo ↗</button></div><pre id="example-code" class="sample-code"></pre></div>
+    <div class="card theory"><h2>Conceptos clave</h2><p id="theory"></p><div class="callout" id="example-callout"><span class="callout-icon">i</span><div><strong>Ejemplo resuelto</strong><p>Explora el código, ejecútalo y modifica los valores para comprender el resultado.</p></div></div>
+    <div class="sample-head" id="example-header"><span id="example-file">analisis.R</span><button id="load-example" class="mini-btn">Probar ejemplo ↗</button></div><pre id="example-code" class="sample-code"></pre></div>
     <div class="start-card"><div><h2>Tu turno</h2><p id="task-preview"></p></div><button id="start-practice" class="primary">Empezar práctica →</button></div>
     <details class="schema card" id="schema-details" hidden><summary>Explorar la base de datos de práctica</summary><div id="schema-learn"></div></details>
     <p class="source" id="source"></p>
   </section>
   <section id="practice-panel" class="content-panel" hidden>
-    <div class="card task-card"><div class="task-top"><span class="task-tag">RETO DE PRÁCTICA</span><span id="completion" class="completion"></span></div><h2 id="task"></h2><p id="instructions"></p><div class="task-buttons"><button class="outline" id="hint">Ver pista</button><button class="plain" id="solution">Mostrar solución</button></div><div id="hint-box" class="hint-box" hidden></div></div>
+    <div class="card task-card" id="practice-task"><div class="task-top"><span class="task-tag">RETO DE PRÁCTICA</span><span id="completion" class="completion"></span></div><h2 id="task"></h2><p id="instructions"></p><div class="task-buttons"><button class="outline" id="hint">Ver pista</button><button class="plain" id="solution">Mostrar solución</button></div><div id="hint-box" class="hint-box" hidden></div></div>
     <details class="schema card" id="schema-practice" hidden><summary>Tablas y datos disponibles</summary><div id="schema-tables"></div></details>
-    <div class="workbench">
+    <form id="quiz-panel" class="card quiz-card" hidden><h2>Evaluación de práctica</h2><p id="quiz-desc"></p><div id="quiz-questions"></div><div class="quiz-actions"><button class="primary" type="submit" id="quiz-submit">Corregir evaluación</button><button type="button" class="outline" id="quiz-retry" hidden>Volver a intentar</button></div><p id="quiz-score" role="status" aria-live="polite"></p></form>
+    <details class="card python-input" id="python-input" hidden><summary>Entrada de datos para input()</summary><p>Escribe una entrada por línea antes de ejecutar el programa. Al comprobar un reto con entrada, se usan los datos de prueba indicados.</p><textarea id="stdin" aria-label="Entradas para Python, una por línea" spellcheck="false" placeholder="Ejemplo: 7"></textarea></details>
+    <div class="workbench" id="practice-workbench">
       <section class="editor-card" aria-label="Editor de código"><div class="work-head"><span><span class="file-dot"></span> <strong id="file-name"></strong></span><div><button class="small-btn" id="reset-code">Restaurar</button><button class="small-btn" id="copy-code">Copiar</button><button class="small-btn" id="download-code">Descargar ↓</button></div></div><div class="editor-main"><pre id="gutter" aria-hidden="true"></pre><textarea id="code" aria-label="Editor de código" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea></div><div class="editor-footer"><span id="line-pos">Línea 1</span><button class="small-btn" id="trace" hidden>▶ Paso a paso</button><button class="run-btn" id="run">▶ Ejecutar</button><button class="run-btn check-btn" id="check">✓ Comprobar</button></div></section>
       <section class="output-card card" aria-label="Resultados"><div class="work-head"><strong>Resultados</strong><button class="plain" id="clean">Limpiar</button></div><div class="result-status"><span id="status">Listo</span><span id="duration"></span></div><div id="output" class="output" role="log" aria-live="polite"><div class="empty-output"><span>›_</span><p>Ejecuta tu código para ver los resultados.</p></div></div><div class="result-footer" id="runtime-note"></div></section>
     </div>
@@ -66,6 +68,6 @@
 </main>
 </div>
 </div>
-<script type="module" src="./academy.js"></script>
+<script type="module" src="./academy.js?v=pe1"></script>
 </body>
 </html>
