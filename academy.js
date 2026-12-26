@@ -1,4 +1,4 @@
-import {courses,schema,setup} from "./courses.js?v=semanas-1";
+import {courses,schema,setup} from "./courses.js?v=practicas-final";
 import {mountSimulator} from "./simulators.js";
 const $=id=>document.getElementById(id);
 const PREFIX="ingenieria.academy.v2.";
@@ -24,6 +24,7 @@ function makeSidebar(){
   const course=getCourse(),nav=$("lesson-list");nav.replaceChildren();let i=0;
   for(const unit of course.units){
     const title=document.createElement("div");title.className="unit-title";title.textContent=unit.title;nav.append(title);
+    if(unit.note){const note=document.createElement("p");note.className="unit-note";note.textContent=unit.note;nav.append(note);}
     for(const l of unit.lessons){
       const index=i++,b=document.createElement("button");b.className="lesson-button";b.dataset.id=l.id;
       const dot=document.createElement("span");dot.className="lesson-dot";dot.textContent=String(i);
