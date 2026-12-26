@@ -59,6 +59,7 @@ const kw = {
   stata: /^(?:clear|input|end|summarize|histogram|regress|twoway|scatter|lfit|tabstat|by|use|save|generate|replace|if|foreach|forvalues|display|list|sort|drop|keep|rename|set|local|global|do|log)$/i
 };
 function paint() {
+  if (active === "stata") { paintStata(); return; }
   const value = code.value;
   const pattern = active === "sql"
     ? /(--[^\n]*|\/\*[\s\S]*?\*\/|'(?:''|[^'])*'|"(?:[^"\\]|\\.)*"|\b\d+(?:\.\d+)?\b|[A-Za-z_]\w*)/g
@@ -86,6 +87,22 @@ function syncScroll() {
 function cursor() {
   const lines = code.value.slice(0, code.selectionStart).split("\n");
   $("cursor").textContent = "Lín " + lines.length + ", Col " + (lines.at(-1).length + 1);
+}
+// Stata uses * for line comments and // for inline comments.
+function paintStata() {
+  const raw = code.value;
+  const token = /(^\s*\*[^\n]*|\/\/[^\n]*|"(?:[^"\\]|\\.)*"|\b\d+(?:\.\d+)?\b|[A-Za-z_]\w*)/gm;
+  let html = "", idx = 0;
+  for (const match of raw.matchAll(token)) {
+    const word = match[0];
+    html += escape(raw.slice(idx, match.index));
+    const type = /^\s*\*|^\/\//.test(word) ? "comment" : /^"/.test(word) ? "str" : /^\d/.test(word) ? "num" : kw.stata.test(word) ? "key" : "";
+    html += type ? '<span class="tok-' + type + '">' + escape(word) + "</span>" : escape(word);
+    idx = match.index + word.length;
+  }
+  $("highlight").innerHTML = html + escape(raw.slice(idx)) + "\n";
+  $("gutter").textContent = Array.from({length: raw.split("\n").length}, (_, i) => i + 1).join("\n");
+  syncScroll(); cursor();
 }
 function updateExampleSelection() {
   document.querySelectorAll(".example").forEach((button, i) => {
@@ -145,6 +162,7 @@ function renderStatus() {
   $("elapsed").textContent = state.elapsed;
   $("run").className = "primary" + (state.running ? " stop" : "");
   $("run").disabled = active === "stata";
+  $("run").setAttribute("aria-label", state.running ? "Detener ejecución" : active === "stata" ? "Stata requiere ejecución externa" : "Ejecutar código");
   $("run").innerHTML = state.running ? "■ Detener" : '<span aria-hidden="true">▶</span> Ejecutar <kbd>Ctrl ↵</kbd>';
   if (active === "stata") $("run").textContent = "Ejecución externa";
   $("clear").disabled = state.running || active === "stata";
