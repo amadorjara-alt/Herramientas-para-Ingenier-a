@@ -1,5 +1,9 @@
 # Ingeniería Studio
 
+**[Abrir la plataforma web en GitHub Pages](https://amadorjara-alt.github.io/Herramientas-para-Ingenier-a/)**
+
+https://amadorjara-alt.github.io/Herramientas-para-Ingenier-a/
+
 Plataforma de aprendizaje interactiva en español para ingeniería. La portada está en `index.html`; el editor libre original sigue disponible en `lab.html`.
 
 ## Cursos
