@@ -1,3 +1,4 @@
+import {buildPythonPE1} from "./python-pe1.js";
 // Contenido original de práctica. Todos los ejemplos usan datos ficticios de ingeniería.
 const lesson = (title, theory, example, task, starter, solution, expected, hint, extra = {}) => ({title,theory,example,task,starter,solution,expected,hint,...extra});
 export const schema = [
@@ -95,7 +96,8 @@ lesson('Regresión lineal','regress y x ajusta una regresión lineal con y como 
 ]}
 ]}
 };
+courses.python=buildPythonPE1(courses.python,lesson);
 for(const [lang,course] of Object.entries(courses)){
-  course.lessons=course.units.flatMap((unit,ui)=>unit.lessons.map((l,i)=>({...l,id:lang+'-'+ui+'-'+i,unit:unit.title})));
+  course.lessons=course.units.flatMap((unit,ui)=>unit.lessons.map((l,i)=>({...l,id:l.id??(lang+'-'+ui+'-'+i),unit:unit.title})));
   let k=0; for(const unit of course.units)unit.lessons=unit.lessons.map(()=>course.lessons[k++]);
 }
