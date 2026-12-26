@@ -1,4 +1,4 @@
-import {buildPythonPE1} from "./python-pe1.js?v=3";
+import {buildPythonPE1} from "./python-pe1.js?v=command-1";
 import {buildSQLAssessments} from "./sql-assessments.js";
 // Contenido original de práctica. Todos los ejemplos usan datos ficticios de ingeniería.
 const lesson = (title, theory, example, task, starter, solution, expected, hint, extra = {}) => ({title,theory,example,task,starter,solution,expected,hint,...extra});
