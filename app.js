@@ -345,4 +345,5 @@ $("download").addEventListener("click", () => {
   const link = document.createElement("a"); link.href = href; link.download = languages[active].file; link.click();
   setTimeout(() => URL.revokeObjectURL(href), 1000);
 });
-switchLanguage(active);
+const requestedLang = new URLSearchParams(location.search).get("lang");
+switchLanguage(Object.hasOwn(languages, requestedLang) ? requestedLang : active);
