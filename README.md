@@ -1,26 +1,20 @@
-# Herramientas para Ingeniería — Studio
+# Ingeniería Studio
 
-Entorno web en español para practicar Python, SQL, R y Stata, con interfaz original, ejemplos de ingeniería, editor, consola, descarga de scripts y borradores guardados en el navegador.
+Plataforma de aprendizaje interactiva en español para ingeniería. La portada está en `index.html`; el editor libre original sigue disponible en `lab.html`.
 
-## Lenguajes
+## Cursos
+- **R Studio:** las 17 semanas de la ruta C7321 de Estadística y Probabilidades para Ingeniería (UPCH, 2026-2), con teoría y retos originales, siete simuladores gráficos, comprobación numérica y ejecución mediante webR. No es el IDE comercial RStudio ni material oficial de evaluación.
+- **SQL:** 22 lecciones desde SELECT hasta subconsultas y operaciones de conjuntos, inspiradas en el temario público de [SQLBolt](https://sqlbolt.com/). Explicaciones, datos ficticios y ejercicios originales, con sintaxis de SQL en inglés. SQLite compara las filas del resultado o verifica el estado de la tabla tras comandos de modificación.
+- **Python:** ocho lecciones iniciales, ejecución mediante Pyodide, validación de salida y visualización de variables con trazas reales de Python (hasta 180 pasos).
+- **Stata:** cinco lecciones iniciales con simuladores de conceptos, preguntas autocorregibles y exportación de archivos .do. No contiene el motor de Stata; necesita instalación con licencia.
 
-- **Python:** Pyodide (WebAssembly), con carga de paquetes compatibles desde su repositorio. No incluye una terminal interactiva.
-- **SQL:** SQLite mediante sql.js. Cada ejecución crea una base de datos en memoria; el script debe incluir las tablas y los datos necesarios.
-- **R Studio:** interfaz propia para R mediante webR, con consola y gráficos; no es el producto RStudio de Posit.
-- **Stata:** editor y exportación de archivos `.do`; ejecutar los scripts requiere una instalación de Stata con licencia.
+Todos los datos de los ejemplos son ficticios. El progreso y los borradores se almacenan en el navegador, no en un servidor. Los motores de programación descargan dependencias externas (Pyodide, sql.js, webR) al ejecutarse; los simuladores gráficos y preguntas numéricas funcionan sin cargarlas. Ejecuta únicamente código de confianza, sin secretos o datos confidenciales.
 
-Python, SQL y R descargan los motores desde CDN al ejecutar por primera vez. Se necesita conexión y un navegador moderno con soporte de WebAssembly. Para ver resultados en R, usa `print()` o `cat()`. Ejecuta solo código de confianza, sin secretos o datos confidenciales.
-
-## Desarrollo local
-
-Desde la raíz del repositorio, ejecuta:
-
+## Desarrollo
 ```sh
 python3 -m http.server 8000
 ```
-
-Abre `http://localhost:8000`. El proyecto no necesita compilación ni un servidor de aplicaciones.
+Abre http://localhost:8000. No necesita compilación ni servidor de aplicaciones.
 
 ## GitHub Pages
-
-En Settings → Pages, selecciona como fuente **Deploy from a branch**, rama `main`, carpeta `/ (root)`. GitHub Pages en repositorios privados requiere un plan compatible de GitHub; no cambies la visibilidad del repositorio sin autorización.
+Publicación estática desde la carpeta raíz de main.
