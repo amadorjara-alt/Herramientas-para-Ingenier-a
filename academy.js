@@ -1,4 +1,4 @@
-import {courses,schema,setup} from "./courses.js";
+import {courses,schema,setup} from "./courses.js?v=pe1";
 import {mountSimulator} from "./simulators.js";
 const $=id=>document.getElementById(id);
 const PREFIX="ingenieria.academy.v2.";
@@ -56,6 +56,15 @@ function select(index,opts={}){
   $("theory").textContent=lesson.theory;$("example-file").textContent=c.file;$("example-code").textContent=lesson.example;$("task-preview").textContent=lesson.task;
   $("source").replaceChildren();if(c.source){$("source").append(document.createTextNode(c.source+" "));if(c.sourceUrl){const a=document.createElement("a");a.href=c.sourceUrl;a.target="_blank";a.rel="noopener";a.textContent="Consultar referencia ↗";$("source").append(a);}}
   $("schema-details").hidden=$("schema-practice").hidden=active!=="sql";$("schema-details").open=false;$("schema-practice").open=false;
+  const isQuiz=Array.isArray(lesson.quiz);
+  $("example-callout").hidden=$("example-header").hidden=$("example-code").hidden=isQuiz;
+  $("start-practice").textContent=isQuiz?"Empezar evaluación →":"Empezar práctica →";
+  $("practice-task").hidden=$("practice-workbench").hidden=isQuiz;
+  $("quiz-panel").hidden=!isQuiz;
+  $("python-input").hidden=active!=="python"||isQuiz;
+  $("python-input").open=Object.hasOwn(lesson,"stdin");
+  $("stdin").value=lesson.stdin??"";
+  if(isQuiz)mountQuiz();
   $("task").textContent=lesson.task;
   $("instructions").textContent=active==="sql"?"La base de práctica se restaura al ejecutar. Comprobar compara el resultado o el estado de la tabla con el objetivo.":active==="r"?"Completa el código para que la variable numérica resultado contenga tu respuesta. Puedes comprobar el código o responder con el valor calculado.":active==="python"?"Completa el programa e imprime solo el resultado solicitado. Comprobar evalúa la salida real de Python.":"Usa el editor para preparar tu archivo .do. Comprueba el concepto con la respuesta de abajo; no se ejecuta el programa propietario.";
   $("hint-box").hidden=true;$("hint").textContent="Ver pista";$("solution").textContent="Mostrar solución";
@@ -84,6 +93,36 @@ function setMode(next){
  for(const m of ["learn","practice","sim"])$(m+"-panel").hidden=m!==mode;
  if(mode==="sim")mountSimulator(lesson.lab,active);
 }
+function mountQuiz(){
+ const questions=lesson.quiz,host=$("quiz-questions");host.replaceChildren();
+ $("quiz-desc").textContent=questions.length+" preguntas · objetivo de práctica: 70 % · sin límite de intentos";
+ $("quiz-score").textContent="";$("quiz-submit").disabled=false;$("quiz-retry").hidden=true;
+ questions.forEach((q,i)=>{
+   const field=document.createElement("fieldset");field.className="quiz-question";
+   const legend=document.createElement("legend");legend.textContent=(i+1)+". "+q.prompt;field.append(legend);
+   q.options.forEach((option,j)=>{
+     const label=document.createElement("label");label.className="choice-label";
+     const input=document.createElement("input");input.type="radio";input.name="q-"+i;input.value=String(j);input.required=true;
+     label.append(input,document.createTextNode(option));field.append(label);
+   });
+   const explanation=document.createElement("p");explanation.className="quiz-explanation";explanation.hidden=true;field.append(explanation);host.append(field);
+ });
+}
+$("quiz-panel").addEventListener("submit",event=>{
+ event.preventDefault();if(!lesson.quiz||$("quiz-submit").disabled)return;
+ let correct=0;const questions=lesson.quiz;
+ for(const [i,field] of Array.from($("quiz-questions").children).entries()){
+   const selected=field.querySelector("input:checked");if(!selected)return;
+   const q=questions[i],ok=Number(selected.value)===q.answer;if(ok)correct++;
+   field.classList.add(ok?"quiz-correct":"quiz-incorrect");
+   for(const input of field.querySelectorAll("input")){input.disabled=true;if(Number(input.value)===q.answer)input.parentElement.classList.add("correct-option");}
+   const explanation=field.querySelector(".quiz-explanation");explanation.hidden=false;explanation.textContent=(ok?"Correcto. ":"Respuesta: "+q.options[q.answer]+". ")+q.explanation;
+ }
+ const pct=Math.round(100*correct/questions.length),passed=correct/questions.length>=0.7;
+ $("quiz-score").textContent=correct+" de "+questions.length+" respuestas correctas ("+pct+" %). "+(passed?"Objetivo alcanzado.":"Repasa las explicaciones y vuelve a intentarlo.");
+ $("quiz-submit").disabled=true;$("quiz-retry").hidden=false;if(passed)pass();else showFeedback(false,"Sigue practicando: puedes repetir la evaluación.");
+});
+$("quiz-retry").addEventListener("click",()=>{mountQuiz();hideFeedback();});
 function paint(){
  const code=$("code");const lineCount=code.value.split("\n").length;$("gutter").textContent=Array.from({length:lineCount},(_,i)=>i+1).join("\n");
  $("line-pos").textContent="Línea "+code.value.slice(0,code.selectionStart).split("\n").length;
@@ -168,14 +207,15 @@ function run({check=false,trace=false}={}){
  setBusy(true);$("status").textContent="Ejecutando…";$("status").className="";$("duration").textContent="";started=performance.now();const id=++runId;
  timer=setTimeout(()=>stop("Se alcanzó el límite de 120 segundos. Puedes volver a intentarlo."),120000);
  if(active==="r"){runR(id,source,check,lesson.expected);return;}
+ if(active==="python"&&check&&Object.hasOwn(lesson,"stdin"))appendOutput("info","Entradas de comprobación: "+lesson.stdin.replaceAll("\n",", "));
  try{
-  if(!worker)worker=new Worker(new URL("./lesson-worker.js",import.meta.url));
+  if(!worker)worker=new Worker(new URL("./lesson-worker.js?v=pe1",import.meta.url));
   worker.onmessage=({data:{kind,data}})=>{
     if(id!==runId||!busy)return;
     if(kind==="done")finish(id);else if(kind==="error")finish(id,data);else if(kind==="grade")grade=data===true;else if(kind==="trace"){traceFrames=data;traceSource=source;traceIndex=0;renderTrace();}else appendOutput(kind,data);
   };
   worker.onerror=e=>{worker?.terminate();worker=null;finish(id,e.message||"No se pudo cargar el motor. Revisa la conexión.");};
-  worker.postMessage({language:active,code:source,check,trace,setup,solution:lesson.solution,verify:lesson.verify,ordered:lesson.ordered===true,expected:lesson.expected});
+  worker.postMessage({language:active,code:source,check,trace,setup,solution:lesson.solution,verify:lesson.verify,ordered:lesson.ordered===true,expected:lesson.expected,stdin:active==="python"?(check&&Object.hasOwn(lesson,"stdin")?lesson.stdin:$("stdin").value):""});
  }catch(e){finish(id,e.message);}
 }
 function renderTrace(){
