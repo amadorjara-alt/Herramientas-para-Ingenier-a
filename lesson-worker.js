@@ -55,7 +55,9 @@ self.onmessage = async ({data:opts}) => {
       const stdout=[];
       py.setStdout({batched:v=>{ if(stdout.length<1000){stdout.push(text(v));send("line",text(v));} }});
       py.setStderr({batched:v=>send("stderr",text(v))});
-      py.setStdin({stdin:()=>{throw new Error("input() interactivo no está disponible en este laboratorio.");}});
+      const inputLines=String(opts.stdin??"").replace(/\r\n/g,"\n").split("\n");
+      let inputIndex=0;
+      py.setStdin({stdin:()=>inputIndex<inputLines.length?inputLines[inputIndex++]:null});
       await py.loadPackagesFromImports(code);
       const session=py.toPy({});
       try{
