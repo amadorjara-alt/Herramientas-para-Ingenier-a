@@ -1,4 +1,4 @@
-import {courses,schema,setup} from "./courses.js?v=unified-1";
+import {courses,schema,setup} from "./courses.js?v=command-1";
 import {mountSimulator} from "./simulators.js";
 const $=id=>document.getElementById(id);
 const PREFIX="ingenieria.academy.v2.";
