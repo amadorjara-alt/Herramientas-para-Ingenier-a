@@ -1,4 +1,5 @@
 import {buildPythonPE1} from "./python-pe1.js?v=command-1";
+import {buildPythonWeeks} from "./python-semanas.js";
 import {buildSQLAssessments} from "./sql-assessments.js";
 // Contenido original de práctica. Todos los ejemplos usan datos ficticios de ingeniería.
 const lesson = (title, theory, example, task, starter, solution, expected, hint, extra = {}) => ({title,theory,example,task,starter,solution,expected,hint,...extra});
@@ -95,7 +96,7 @@ lesson('Regresión lineal','regress y x ajusta una regresión lineal con y como 
 ]}
 ]}
 };
-courses.python=buildPythonPE1(courses.python,lesson);
+courses.python=buildPythonWeeks(buildPythonPE1(courses.python,lesson),lesson);
 courses.sql=buildSQLAssessments(courses.sql,lesson);
 for(const [lang,course] of Object.entries(courses)){
   course.lessons=course.units.flatMap((unit,ui)=>unit.lessons.map((l,i)=>({...l,id:l.id??(lang+'-'+ui+'-'+i),unit:unit.title})));
