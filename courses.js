@@ -1,4 +1,5 @@
-import {buildPythonPE1} from "./python-pe1.js?v=2";
+import {buildPythonPE1} from "./python-pe1.js?v=3";
+import {buildSQLAssessments} from "./sql-assessments.js";
 // Contenido original de práctica. Todos los ejemplos usan datos ficticios de ingeniería.
 const lesson = (title, theory, example, task, starter, solution, expected, hint, extra = {}) => ({title,theory,example,task,starter,solution,expected,hint,...extra});
 export const schema = [
@@ -44,7 +45,6 @@ sql('DROP TABLE: eliminar tablas','DROP TABLE elimina la estructura y sus datos.
 {title:'Temas intermedios',lessons:[
 sql('Subconsultas','Una subconsulta es una consulta dentro de otra. Puede producir un valor escalar, una columna para IN o una tabla derivada. Una subconsulta correlacionada utiliza columnas de la consulta exterior.','SELECT name, cost FROM equipment WHERE cost > (SELECT AVG(cost) FROM equipment);','Muestra name de los equipos cuyo costo es igual al costo mínimo conocido.','SELECT name FROM equipment\nWHERE cost = (SELECT ...);','SELECT name FROM equipment WHERE cost = (SELECT MIN(cost) FROM equipment);','La subconsulta devuelve MIN(cost).'),
 sql('UNION, INTERSECT y EXCEPT','Los operadores de conjuntos combinan resultados con el mismo número de columnas compatibles. UNION elimina duplicados, UNION ALL los conserva; INTERSECT obtiene la intersección y EXCEPT la diferencia.','SELECT equipment_id FROM readings INTERSECT SELECT equipment_id FROM maintenance;','Muestra los identificadores de equipos que han sido registrados en equipment pero no en readings.','SELECT id FROM equipment\n...\nSELECT equipment_id FROM readings;','SELECT id FROM equipment EXCEPT SELECT equipment_id FROM readings;','EXCEPT conserva los resultados de la primera consulta que no aparecen en la segunda.'),
-sql('Proyecto: informe de producción','Integra relaciones, agregaciones y filtros en una consulta de análisis. Antes de responder, define el nivel de detalle del resultado: una fila por equipo y una métrica comparable.','SELECT e.area, AVG(r.temp) FROM equipment e JOIN readings r ON e.id = r.equipment_id GROUP BY e.area;','Muestra name y temperatura promedio para los equipos con al menos dos lecturas, ordenados de mayor a menor promedio.','SELECT e.name, AVG(r.temp) AS avg_temp\nFROM equipment e\nJOIN readings r ON ...\nGROUP BY ...\nHAVING ...\nORDER BY ...;','SELECT e.name, AVG(r.temp) AS avg_temp FROM equipment e JOIN readings r ON e.id=r.equipment_id GROUP BY e.id,e.name HAVING COUNT(*)>=2 ORDER BY avg_temp DESC;','JOIN, GROUP BY, HAVING y ORDER BY trabajan juntas.',{ordered:true})
 ]}
 ]},
 r:{name:'R Studio',short:'Estadística y Probabilidades I', engine:'webR',file:'analisis.R',intro:'Curso C7321 · Estadística y Probabilidades para Ingeniería · 2026-2. Ruta de práctica complementaria al sílabo universitario.',source:'Basado en el temario del sílabo C7321 (UPCH, 2026-2). Material de práctica no oficial.',units:[
@@ -83,7 +83,6 @@ lesson('Bucles for y while','for recorre una secuencia y while repite hasta que 
 lesson('Listas e índices','Las listas almacenan una colección ordenada. Python usa índices desde cero. len(), sum(), min() y max() son operaciones útiles; append() incorpora elementos.','datos = [20, 25, 30]\nprint(datos[0])\nprint(sum(datos)/len(datos))','Imprime la media de [10, 20, 30, 40].','datos = [10,20,30,40]\n# ...','datos = [10,20,30,40]\nprint(sum(datos)/len(datos))','25','Divide sum(datos) por len(datos).'),
 lesson('Diccionarios','Un diccionario guarda pares clave–valor. Sus claves son únicas. Accede por clave o con get() para dar un valor por defecto.','equipo = {"nombre":"Bomba", "potencia":1100}\nprint(equipo["potencia"])','Imprime el valor de cost del diccionario.','equipo = {"name":"Motor", "cost":850}\n# ...','equipo = {"name":"Motor", "cost":850}\nprint(equipo["cost"])','850','Accede con equipo["cost"].'),
 lesson('Funciones','def define una función reutilizable. Sus parámetros reciben datos; return devuelve un resultado. Las variables locales pertenecen a la llamada.','def area(radio):\n    return 3.14159 * radio**2\nprint(round(area(2),2))','Define una función que convierta metros a centímetros e imprime conversion(2.5).','def conversion(metros):\n    # ...\n    pass\nprint(conversion(2.5))','def conversion(metros):\n    return metros * 100\nprint(conversion(2.5))','250','Usa return y multiplica por 100.'),
-lesson('Proyecto de ingeniería','Separa un problema en datos, operaciones y funciones. Comprueba el resultado con casos sencillos. En este reto calcularás energía eléctrica a partir de potencia y tiempo.','def energia(kW, horas):\n    return kW * horas\nprint(energia(2, 3))','Calcula e imprime el consumo total de tres equipos de 2, 3 y 5 kW durante 4 horas.','potencias = [2,3,5]\nhoras = 4\n# ...','potencias = [2,3,5]\nhoras = 4\nprint(sum(potencias)*horas)','40','Suma las potencias y multiplica por las horas.')
 ]}
 ]},
 stata:{name:'Stata',short:'Estadística y Probabilidades II',engine:'Simulación guiada',file:'analisis.do',intro:'Practica la sintaxis y el razonamiento estadístico con ejemplos exportables. El motor propietario de Stata no se ejecuta aquí.',units:[
@@ -97,6 +96,7 @@ lesson('Regresión lineal','regress y x ajusta una regresión lineal con y como 
 ]}
 };
 courses.python=buildPythonPE1(courses.python,lesson);
+courses.sql=buildSQLAssessments(courses.sql,lesson);
 for(const [lang,course] of Object.entries(courses)){
   course.lessons=course.units.flatMap((unit,ui)=>unit.lessons.map((l,i)=>({...l,id:l.id??(lang+'-'+ui+'-'+i),unit:unit.title})));
   let k=0; for(const unit of course.units)unit.lessons=unit.lessons.map(()=>course.lessons[k++]);
