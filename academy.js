@@ -1,4 +1,4 @@
-import {courses,schema,setup} from "./courses.js?v=pe1-2";
+import {courses,schema,setup} from "./courses.js?v=unified-1";
 import {mountSimulator} from "./simulators.js";
 const $=id=>document.getElementById(id);
 const PREFIX="ingenieria.academy.v2.";
@@ -61,6 +61,20 @@ function select(index,opts={}){
   $("start-practice").textContent=isQuiz?"Empezar evaluación →":"Empezar práctica →";
   $("practice-task").hidden=$("practice-workbench").hidden=isQuiz;
   $("quiz-panel").hidden=!isQuiz;
+  for(const id of ["python-reference-learn","python-reference-practice"]){
+    const details=$(id);if(!details)continue;details.hidden=active!=="python"||isQuiz;details.open=false;
+    const host=$(id+"-body");host.replaceChildren();
+    if(!details.hidden){
+      if(Object.hasOwn(lesson,"stdin")){
+        const title=document.createElement("h3");title.textContent="Entrada de prueba";
+        const pre=document.createElement("pre");pre.className="reference-output";pre.textContent=lesson.stdin;host.append(title,pre);
+      }
+      const title=document.createElement("h3");title.textContent="Salida esperada";
+      const pre=document.createElement("pre");pre.className="reference-output";pre.textContent=String(lesson.expected);
+      const note=document.createElement("p");note.textContent="Este es el resultado del reto. Usa el editor para obtenerlo sin copiar la solución; la comprobación acepta valores numéricos equivalentes.";
+      host.append(title,pre,note);
+    }
+  }
   $("python-input").hidden=active!=="python"||isQuiz;
   $("python-input").open=Object.hasOwn(lesson,"stdin");
   $("stdin").value=lesson.stdin??"";
@@ -100,6 +114,7 @@ function mountQuiz(){
  questions.forEach((q,i)=>{
    const field=document.createElement("fieldset");field.className="quiz-question";
    const legend=document.createElement("legend");legend.textContent=(i+1)+". "+q.prompt;field.append(legend);
+   if(q.code){const pre=document.createElement("pre");pre.className="quiz-code";pre.textContent=q.code;field.append(pre);}
    q.options.forEach((option,j)=>{
      const label=document.createElement("label");label.className="choice-label";
      const input=document.createElement("input");input.type="radio";input.name="q-"+i;input.value=String(j);input.required=true;
