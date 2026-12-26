@@ -1,0 +1,225 @@
+import {courses,schema,setup} from "./courses.js";
+import {mountSimulator} from "./simulators.js";
+const $=id=>document.getElementById(id);
+const PREFIX="ingenieria.academy.v2.";
+const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(PREFIX+key))??fallback;}catch{return fallback;}};
+const write=(key,value)=>{try{localStorage.setItem(PREFIX+key,JSON.stringify(value));return true;}catch{return false;}};
+let progress=read("progress",{}), drafts=read("drafts",{}), current=read("current",{}), active="r", lesson, mode="learn", busy=false, worker=null, rRuntime=null, runId=0, timer=null, traceFrames=[], traceIndex=0, traceSource="", grade=null;
+const tabs=[...document.querySelectorAll("#tabs [data-lang]")], modeTabs=[...document.querySelectorAll(".content-tabs [data-mode]")];
+const initial=new URLSearchParams(location.search).get("lang");if(initial in courses)active=initial;else if(current.lang in courses)active=current.lang;
+const getCourse=()=>courses[active];
+const getIndex=()=>getCourse().lessons.indexOf(lesson);
+function saveDraft(){
+  if(!lesson)return;drafts[lesson.id]=$("code").value;
+  $("save-state").textContent=write("drafts",drafts)?"Borrador guardado localmente":"Guardado local no disponible";
+}
+function updateProgress(){
+  const all=getCourse().lessons,count=all.filter(l=>progress[l.id]).length,pct=Math.round(count/all.length*100);
+  $("progress-bar").style.width=pct+"%";$("progress-text").textContent=count+" de "+all.length+" completadas";$("progress-percent").textContent=pct+"%";
+  $("completion").textContent=progress[lesson.id]?"✓ Completada":"Pendiente";
+  $("next-completed").hidden=!progress[lesson.id]||getIndex()===all.length-1;
+  for(const b of $("lesson-list").querySelectorAll("button")){const done=!!progress[b.dataset.id];b.classList.toggle("complete",done);b.querySelector(".lesson-dot").textContent=done?"✓":String(all.findIndex(l=>l.id===b.dataset.id)+1);}
+}
+function makeSidebar(){
+  const course=getCourse(),nav=$("lesson-list");nav.replaceChildren();let i=0;
+  for(const unit of course.units){
+    const title=document.createElement("div");title.className="unit-title";title.textContent=unit.title;nav.append(title);
+    for(const l of unit.lessons){
+      const index=i++,b=document.createElement("button");b.className="lesson-button";b.dataset.id=l.id;
+      const dot=document.createElement("span");dot.className="lesson-dot";dot.textContent=String(i);
+      const label=document.createElement("span");label.className="lesson-name";label.textContent=l.title;
+      b.append(dot,label);b.addEventListener("click",()=>select(index));nav.append(b);
+    }
+  }
+}
+function makeTable(columns,rows){
+  const wrap=document.createElement("div");wrap.className="table-scroll";const table=document.createElement("table");table.className="data-table";
+  const head=table.createTHead().insertRow();for(const col of columns){const th=document.createElement("th");th.scope="col";th.textContent=col;head.append(th);}
+  const body=table.createTBody();for(const row of rows){const tr=body.insertRow();for(const v of row)tr.insertCell().textContent=v===null?"NULL":String(v);}
+  wrap.append(table);return wrap;
+}
+function schemaTables(id){
+  const host=$(id);host.replaceChildren();for(const t of schema){const div=document.createElement("div");div.className="schema-wrap";const title=document.createElement("h3");title.textContent=t.name;div.append(title,makeTable(t.columns,t.rows));host.append(div);}
+}
+schemaTables("schema-learn");schemaTables("schema-tables");
+function select(index,opts={}){
+  if(busy)stop("Ejecución detenida al cambiar de lección.");
+  saveDraft();
+  const c=getCourse();
+  lesson=c.lessons[Math.max(0,Math.min(index,c.lessons.length-1))];
+  current={...current,lang:active,[active]:lesson.id};write("current",current);
+  for(const tab of tabs){const yes=tab.dataset.lang===active;tab.setAttribute("aria-selected",String(yes));tab.id="tab-"+tab.dataset.lang;tab.tabIndex=yes?0:-1;}
+  $("main").setAttribute("aria-labelledby","tab-"+active);
+  $("course-name").textContent=c.short;$("breadcrumb").textContent=c.name+" / Lección "+(getIndex()+1)+" de "+c.lessons.length;
+  $("unit-heading").textContent=lesson.unit;$("lesson-title").textContent=lesson.title;$("course-intro").textContent=c.intro;
+  $("prev").disabled=getIndex()===0;$("next").disabled=getIndex()===c.lessons.length-1;
+  $("theory").textContent=lesson.theory;$("example-file").textContent=c.file;$("example-code").textContent=lesson.example;$("task-preview").textContent=lesson.task;
+  $("source").replaceChildren();if(c.source){$("source").append(document.createTextNode(c.source+" "));if(c.sourceUrl){const a=document.createElement("a");a.href=c.sourceUrl;a.target="_blank";a.rel="noopener";a.textContent="Consultar referencia ↗";$("source").append(a);}}
+  $("schema-details").hidden=$("schema-practice").hidden=active!=="sql";$("schema-details").open=false;$("schema-practice").open=false;
+  $("task").textContent=lesson.task;
+  $("instructions").textContent=active==="sql"?"La base de práctica se restaura al ejecutar. Comprobar compara el resultado o el estado de la tabla con el objetivo.":active==="r"?"Completa el código para que la variable numérica resultado contenga tu respuesta. Puedes comprobar el código o responder con el valor calculado.":active==="python"?"Completa el programa e imprime solo el resultado solicitado. Comprobar evalúa la salida real de Python.":"Usa el editor para preparar tu archivo .do. Comprueba el concepto con la respuesta de abajo; no se ejecuta el programa propietario.";
+  $("hint-box").hidden=true;$("hint").textContent="Ver pista";$("solution").textContent="Mostrar solución";
+  $("file-name").textContent=c.file;$("code").value=drafts[lesson.id]??(active==="stata"?lesson.example:lesson.starter);paint();
+  $("runtime-note").textContent=active==="sql"?"SQLite · base de datos de práctica nueva por ejecución":active==="r"?"webR · ejecución real cuando el motor carga":active==="python"?"Pyodide · ejecución local de Python":"Stata · exporta tu .do para ejecutarlo en una instalación con licencia";
+  $("trace").hidden=active!=="python";$("run").hidden=$("check").hidden=active==="stata";
+  $("trace-panel").hidden=true;traceFrames=[];resetOutput();hideFeedback();
+  $("answer-form").hidden=!["r","stata"].includes(active);$("answer-input").value="";
+  $("answer-help").textContent=active==="r"?"Alternativa al motor: valida el resultado numérico (para probabilidades, usa 0 a 1). Usa punto o coma decimal.":"Responde al reto de interpretación o sintaxis.";
+  $("choice-list").replaceChildren();$("answer-input").hidden=!!lesson.choice;
+  if(lesson.choice){for(const value of lesson.choice){const label=document.createElement("label");label.className="choice-label";const input=document.createElement("input");input.type="radio";input.name="answer-option";input.value=value;label.append(input,document.createTextNode(value));$("choice-list").append(label);}}
+  $("sim-tab").hidden=!lesson.lab;
+  $("free-lab").href="./lab.html?lang="+active;
+  for(const b of $("lesson-list").querySelectorAll("button")){const yes=b.dataset.id===lesson.id;b.classList.toggle("active",yes);if(yes)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");}
+  updateProgress();setMode(opts.mode??"learn");if(opts.scroll!==false){$("sidebar").classList.remove("open");$("mobile-menu").setAttribute("aria-expanded","false");window.scrollTo(0,0);}
+}
+function switchCourse(lang){
+ if(!(lang in courses))return;
+ if(busy)stop("Ejecución detenida al cambiar de curso.");
+ saveDraft();lesson=null;active=lang;makeSidebar();const index=getCourse().lessons.findIndex(l=>l.id===current[lang]);select(index<0?0:index);
+}
+function setMode(next){
+ if(next==="sim"&&!lesson.lab)next="learn";
+ mode=next;
+ for(const b of modeTabs){const yes=b.dataset.mode===mode;b.setAttribute("aria-selected",String(yes));b.tabIndex=yes?0:-1;}
+ for(const m of ["learn","practice","sim"])$(m+"-panel").hidden=m!==mode;
+ if(mode==="sim")mountSimulator(lesson.lab,active);
+}
+function paint(){
+ const code=$("code");const lineCount=code.value.split("\n").length;$("gutter").textContent=Array.from({length:lineCount},(_,i)=>i+1).join("\n");
+ $("line-pos").textContent="Línea "+code.value.slice(0,code.selectionStart).split("\n").length;
+ $("gutter").scrollTop=code.scrollTop;
+}
+function hideFeedback(){$("feedback").hidden=true;}
+function showFeedback(ok,msg){
+ $("feedback").hidden=false;$("feedback").className="feedback"+(ok?"":" bad");$("feedback").textContent=msg;
+}
+function pass(){
+ progress[lesson.id]=true;const saved=write("progress",progress);updateProgress();showFeedback(true,"¡Correcto! Lección completada."+(saved?" Tu progreso se guardó en este navegador.":" El progreso no pudo guardarse de forma permanente."));
+}
+function fail(){showFeedback(false,"Aún no coincide con el objetivo. Revisa el resultado, consulta la pista e inténtalo de nuevo.");}
+function resetOutput(){
+ const out=$("output");out.replaceChildren();const empty=document.createElement("div");empty.className="empty-output";const mark=document.createElement("span");mark.textContent="›_";const p=document.createElement("p");p.textContent=active==="stata"?"Editor de archivos .do. Valida el concepto en el ejercicio inferior.":"Ejecuta tu código para ver los resultados.";empty.append(mark,p);out.append(empty);
+ $("status").textContent="Listo";$("status").className="";$("duration").textContent="";
+}
+let lines=0;
+function appendOutput(kind,data){
+ const host=$("output");if(lines===0)host.replaceChildren();if(lines++>1000)return;
+ if(kind==="table"){
+   host.append(makeTable(data.columns,data.values));const n=document.createElement("div");n.className="output-line info";n.textContent=data.total+" filas"+(data.total>data.values.length?" (mostrando "+data.values.length+")":"");host.append(n);
+ }else if(kind==="plot"){
+   const canvas=document.createElement("canvas");canvas.width=data.width;canvas.height=data.height;canvas.getContext("2d").drawImage(data,0,0);canvas.setAttribute("aria-label","Gráfico generado por R");host.append(canvas);data.close?.();
+ }else{
+   const line=document.createElement("div");line.className="output-line "+(kind==="error"||kind==="stderr"?"error":kind==="info"?"info":kind==="value"?"value":"");line.textContent=String(data).slice(0,16000);host.append(line);
+ }
+ host.scrollTop=host.scrollHeight;
+}
+let started=0;
+function setBusy(val){
+ busy=val;$("run").textContent=val?"■ Detener":"▶ Ejecutar";$("check").disabled=val;$("trace").disabled=val;$("clean").disabled=val;
+}
+function stop(message="Ejecución detenida."){
+  ++runId;clearTimeout(timer);
+  if(worker){worker.terminate();worker=null;}
+  if(rRuntime){try{rRuntime.close();}catch{}rRuntime=null;}
+  if(busy)appendOutput("info",message);setBusy(false);$("status").textContent="Detenido";$("status").className="";
+}
+function finish(id,error){
+  if(id!==runId||!busy)return;
+  clearTimeout(timer);setBusy(false);$("duration").textContent=((performance.now()-started)/1000).toFixed(1)+" s";
+  $("status").textContent=error?"Error":"Completado";$("status").className=error?"bad":"good";
+  if(error){appendOutput("error",error);showFeedback(false,"No se pudo finalizar la ejecución. Revisa el mensaje de la consola y la conexión al motor.");}
+  else if(lines===0)appendOutput("info","Ejecución completada sin salida.");
+  if(!error&&grade!==null)(grade?pass:fail)();
+}
+async function runR(id,source,check,expected){
+ let shelter,engine;
+ const valid=()=>busy&&id===runId;
+ try{
+  if(!rRuntime){
+   appendOutput("info","Preparando R… La primera carga descarga webR.");
+   const {WebR}=await import("https://webr.r-wasm.org/latest/webr.mjs");
+   if(!valid())return;engine=new WebR();rRuntime=engine;await engine.init();
+  }else engine=rRuntime;
+  if(!valid())return;shelter=await new engine.Shelter();if(!valid())return;
+  // An isolated evaluation environment prevents an earlier answer from passing by accident.
+  const env=await shelter.evalR("new.env(parent=globalenv())");
+  const capture=await shelter.captureR(source,{env});
+  if(!valid()){capture.images?.forEach(i=>i.close?.());return;}
+  let rError=false;
+  for(const item of capture.output){const type=item.type;if(type==="stdout")appendOutput("line",item.data);else if(type==="stderr")appendOutput("stderr",item.data);else if(type==="error"){rError=true;appendOutput("error",String(item.data?.message??item.data));}else appendOutput("info",typeof item.data==="string"?item.data:type);}
+  for(const img of capture.images??[])appendOutput("plot",img);
+  if(rError)throw new Error("R notificó un error durante la evaluación.");
+  if(check){
+    const result=await shelter.evalR('if (exists("resultado", inherits=FALSE) && is.numeric(resultado) && length(resultado)==1 && is.finite(resultado)) as.numeric(resultado) else NA_real_', {env});
+    const js=await result.toJs();const actual=js.values?.[0];
+    if(!valid())return;
+    grade=typeof actual==="number"&&Number.isFinite(actual)&&Math.abs(actual-expected)<=Math.max(1e-5,Math.abs(expected)*1e-5);
+    if(typeof actual==="number"&&Number.isFinite(actual))appendOutput("value","resultado = "+actual);
+    else appendOutput("info","Define resultado como un único valor numérico finito.");
+  }
+  finish(id);
+ }catch(e){if(valid()){if(!shelter){try{engine?.close();}catch{}rRuntime=null;}finish(id,e?.message??String(e));}}
+ finally{if(shelter&&id===runId){try{await shelter.purge();}catch{}}}
+}
+function run({check=false,trace=false}={}){
+ if(busy){stop();return;}if(active==="stata")return;
+ const source=$("code").value;if(!source.trim()){showFeedback(false,"Escribe código antes de ejecutar.");return;}
+ saveDraft();hideFeedback();traceFrames=[];$("trace-panel").hidden=true;grade=null;lines=0;$("output").replaceChildren();
+ setBusy(true);$("status").textContent="Ejecutando…";$("status").className="";$("duration").textContent="";started=performance.now();const id=++runId;
+ timer=setTimeout(()=>stop("Se alcanzó el límite de 120 segundos. Puedes volver a intentarlo."),120000);
+ if(active==="r"){runR(id,source,check,lesson.expected);return;}
+ try{
+  if(!worker)worker=new Worker(new URL("./lesson-worker.js",import.meta.url));
+  worker.onmessage=({data:{kind,data}})=>{
+    if(id!==runId||!busy)return;
+    if(kind==="done")finish(id);else if(kind==="error")finish(id,data);else if(kind==="grade")grade=data===true;else if(kind==="trace"){traceFrames=data;traceSource=source;traceIndex=0;renderTrace();}else appendOutput(kind,data);
+  };
+  worker.onerror=e=>{worker?.terminate();worker=null;finish(id,e.message||"No se pudo cargar el motor. Revisa la conexión.");};
+  worker.postMessage({language:active,code:source,check,trace,setup,solution:lesson.solution,verify:lesson.verify,ordered:lesson.ordered===true,expected:lesson.expected});
+ }catch(e){finish(id,e.message);}
+}
+function renderTrace(){
+ if(!traceFrames.length)return;$("trace-panel").hidden=false;traceIndex=Math.max(0,Math.min(traceIndex,traceFrames.length-1));const frame=traceFrames[traceIndex];
+ $("step-count").textContent=(traceIndex+1)+" / "+traceFrames.length;
+ $("trace-slider").max=traceFrames.length-1;$("trace-slider").value=traceIndex;
+ $("trace-prev").disabled=traceIndex===0;$("trace-next").disabled=traceIndex===traceFrames.length-1;
+ const src=traceSource.split("\n")[frame.line-1]??"";
+ $("trace-line").textContent=(frame.event==="return"?"Al salir · ":"Antes de ejecutar · ")+"Línea "+frame.line+" · "+frame.scope+"\n"+src;
+ const tbody=$("variables").querySelector("tbody");tbody.replaceChildren();
+ for(const [k,v] of Object.entries(frame.variables)){const tr=tbody.insertRow();tr.insertCell().textContent=k;tr.insertCell().textContent=v;}
+ if(!Object.keys(frame.variables).length){const tr=tbody.insertRow();const cell=tr.insertCell();cell.colSpan=2;cell.textContent="Todavía no hay variables locales.";}
+}
+function checkAnswer(value){
+ if(value==null||!String(value).trim()){showFeedback(false,"Escribe o selecciona una respuesta.");return;}
+ let ok;if(typeof lesson.expected==="number"){const actual=Number(String(value).trim().replace(",","."));ok=Number.isFinite(actual)&&Math.abs(actual-lesson.expected)<=Math.max(1e-5,Math.abs(lesson.expected)*1e-5);}
+ else ok=String(value).trim().toLowerCase()===String(lesson.expected).trim().toLowerCase();
+ (ok?pass:fail)();
+}
+function download(){
+ const url=URL.createObjectURL(new Blob([$("code").value],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=getCourse().file;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function copy(text,button){
+ try{await navigator.clipboard.writeText(text);const old=button.textContent;button.textContent="Copiado";setTimeout(()=>button.textContent=old,1000);}catch{showFeedback(false,"No se pudo copiar. Selecciona el texto y usa copiar.");}
+}
+for(const t of tabs){t.addEventListener("click",()=>switchCourse(t.dataset.lang));t.addEventListener("keydown",e=>{let i=tabs.indexOf(t);if(e.key==="ArrowRight")i=(i+1)%tabs.length;else if(e.key==="ArrowLeft")i=(i-1+tabs.length)%tabs.length;else return;e.preventDefault();switchCourse(tabs[i].dataset.lang);tabs[i].focus();});}
+for(const b of modeTabs){
+ b.addEventListener("click",()=>setMode(b.dataset.mode));
+ b.addEventListener("keydown",e=>{const visible=modeTabs.filter(t=>!t.hidden);let i=visible.indexOf(b);if(e.key==="ArrowRight")i=(i+1)%visible.length;else if(e.key==="ArrowLeft")i=(i-1+visible.length)%visible.length;else return;e.preventDefault();setMode(visible[i].dataset.mode);visible[i].focus();});
+}
+$("prev").addEventListener("click",()=>select(getIndex()-1));$("next").addEventListener("click",()=>select(getIndex()+1));$("next-completed").addEventListener("click",()=>select(getIndex()+1));
+$("start-practice").addEventListener("click",()=>setMode("practice"));
+$("load-example").addEventListener("click",()=>{if($("code").value===lesson.starter||$("code").value===lesson.example||confirm("¿Reemplazar el borrador del reto por el ejemplo?")){$("code").value=lesson.example;saveDraft();paint();}setMode("practice");});
+$("hint").addEventListener("click",()=>{const box=$("hint-box");const show=box.hidden||box.dataset.type!=="hint";box.hidden=!show;box.dataset.type="hint";box.textContent=lesson.hint;$("hint").textContent=show?"Ocultar pista":"Ver pista";$("solution").textContent="Mostrar solución";});
+$("solution").addEventListener("click",()=>{const box=$("hint-box");const show=box.hidden||box.dataset.type!=="solution";box.hidden=!show;box.dataset.type="solution";box.textContent=(active==="stata"?"Respuesta: "+lesson.expected+"\n\n":"")+lesson.solution;$("solution").textContent=show?"Ocultar solución":"Mostrar solución";$("hint").textContent="Ver pista";});
+$("code").addEventListener("input",()=>{paint();saveDraft();});$("code").addEventListener("scroll",paint);$("code").addEventListener("keyup",paint);$("code").addEventListener("click",paint);
+$("code").addEventListener("keydown",e=>{if(e.key==="Tab"&&!e.shiftKey){e.preventDefault();const c=$("code");c.setRangeText("    ",c.selectionStart,c.selectionEnd,"end");paint();saveDraft();}else if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();run();}});
+$("reset-code").addEventListener("click",()=>{if(confirm("¿Restaurar el código inicial de esta lección?")){$("code").value=active==="stata"?lesson.example:lesson.starter;paint();saveDraft();}});
+$("copy-code").addEventListener("click",()=>copy($("code").value,$("copy-code")));
+$("download-code").addEventListener("click",download);
+$("sim-copy").addEventListener("click",()=>copy($("sim-code").textContent,$("sim-copy")));
+$("run").addEventListener("click",()=>run());$("check").addEventListener("click",()=>run({check:true}));$("trace").addEventListener("click",()=>run({trace:true}));$("clean").addEventListener("click",()=>{lines=0;resetOutput();hideFeedback();$("trace-panel").hidden=true;});
+$("answer-form").addEventListener("submit",e=>{e.preventDefault();checkAnswer(lesson.choice?$("choice-list").querySelector("input:checked")?.value:$("answer-input").value);});
+$("trace-prev").addEventListener("click",()=>{traceIndex--;renderTrace();});$("trace-next").addEventListener("click",()=>{traceIndex++;renderTrace();});$("trace-slider").addEventListener("input",e=>{traceIndex=Number(e.target.value);renderTrace();});
+$("mobile-menu").addEventListener("click",()=>{const yes=$("sidebar").classList.toggle("open");$("mobile-menu").setAttribute("aria-expanded",String(yes));});
+$("clear-progress").addEventListener("click",()=>{if(confirm("¿Eliminar solo el progreso de "+getCourse().name+"? Conservaremos los borradores.")){for(const l of getCourse().lessons)delete progress[l.id];write("progress",progress);updateProgress();hideFeedback();}});
+switchCourse(active);
