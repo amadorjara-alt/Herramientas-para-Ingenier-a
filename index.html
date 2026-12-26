@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10141e">
+<title>Herramientas para Ingeniería — Studio</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+  <a class="brand" href="./" aria-label="Herramientas para Ingeniería, inicio"><span class="brand-mark" aria-hidden="true">⌘</span><span>Ingeniería<span class="brand-accent">.</span><small>STUDIO</small></span></a>
+  <nav class="tabs" role="tablist" aria-label="Lenguajes">
+    <button role="tab" id="tab-python" aria-controls="workspace" aria-selected="true" data-lang="python"><span class="lang-icon py">Py</span> Python</button>
+    <button role="tab" id="tab-sql" aria-controls="workspace" aria-selected="false" tabindex="-1" data-lang="sql"><span class="lang-icon sql">▤</span> SQL</button>
+    <button role="tab" id="tab-r" aria-controls="workspace" aria-selected="false" tabindex="-1" data-lang="r"><span class="lang-icon r">R</span> R Studio</button>
+    <button role="tab" id="tab-stata" aria-controls="workspace" aria-selected="false" tabindex="-1" data-lang="stata"><span class="lang-icon stata">St</span> Stata</button>
+  </nav>
+  <a class="repo-link" href="https://github.com/amadorjara-alt/Herramientas-para-Ingenier-a" target="_blank" rel="noopener noreferrer" title="Repositorio de GitHub">GitHub ↗</a>
+</header>
+<main id="workspace" role="tabpanel" aria-labelledby="tab-python">
+  <section class="intro"><div><div class="eyebrow"><span class="dot"></span> ENTORNO DE TRABAJO</div><h1 id="heading">Python</h1><p id="description">Programa, automatiza y realiza cálculos de ingeniería.</p></div><div class="engine"><span class="engine-dot"></span><span id="engine">Pyodide <small>· Navegador</small></span></div></section>
+  <div class="work-grid">
+    <aside class="sidebar panel">
+      <div class="pane-title">EXPLORADOR</div>
+      <div class="file-label"><span id="file-icon" class="lang-icon py">Py</span><span id="side-file">main.py</span><span class="file-live"></span></div>
+      <div class="pane-title examples-title">EJEMPLOS</div>
+      <div id="examples" class="examples"></div>
+      <div class="side-bottom"><a id="docs" href="https://docs.python.org/es/3/" target="_blank" rel="noopener noreferrer">Documentación ↗</a><p>Los borradores se guardan en este navegador.</p></div>
+    </aside>
+    <section class="editor panel" aria-label="Editor de código">
+      <div class="panel-toolbar"><div class="file-tab"><span class="tab-file-dot"></span><span id="file-name">main.py</span></div><div class="toolbar-actions"><button id="copy" class="ghost" title="Copiar código" aria-label="Copiar código">Copiar</button><button id="download" class="ghost" title="Descargar archivo">Descargar ↓</button></div></div>
+      <div class="editor-wrap">
+        <pre id="gutter" class="gutter" aria-hidden="true"></pre>
+        <div class="code-wrap"><pre id="highlight" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Código fuente" wrap="off"></textarea></div>
+      </div>
+      <div class="runbar"><div class="editor-meta"><span id="cursor">Lín 1, Col 1</span><span>UTF-8</span></div><button id="run" class="primary"><span aria-hidden="true">▶</span> Ejecutar <kbd>Ctrl ↵</kbd></button></div>
+    </section>
+    <section class="output panel" aria-label="Resultados">
+      <div class="panel-toolbar"><div class="output-title"><span class="console-symbol">›_</span> Resultados</div><button id="clear" class="ghost">Limpiar</button></div>
+      <div class="result-head"><span id="status" class="status"><span class="state-dot"></span> Listo</span><span id="elapsed"></span></div>
+      <div id="results" class="results" role="log" aria-live="polite"><div class="empty"><div class="empty-icon">›_</div><h2>Consola lista</h2><p>Ejecuta tu código para ver el resultado aquí.</p></div></div>
+      <div class="output-foot"><span id="runtime-note">Python · ejecución local en el navegador</span></div>
+    </section>
+  </div>
+  <footer><span>Herramientas para Ingeniería</span><span id="save-status" role="status">Borrador local</span></footer>
+</main>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
