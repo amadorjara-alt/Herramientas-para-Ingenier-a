@@ -11,3 +11,15 @@ main{max-width:1700px;margin:auto;padding:28px 32px 0}.intro{display:flex;justif
 
 .stata{color:#9bdcf1;background:#24425b;font-size:12px}.primary:disabled{background:#2c3547;color:#c2cbdc;opacity:1}.engine.offline .engine-dot{background:#f1c279}
 @media(max-width:560px){.tabs{gap:1px}.tabs button{font-size:11px;gap:4px;padding:11px 3px}.tabs .lang-icon{width:20px;height:20px;font-size:10px}.tabs .lang-icon.sql{font-size:15px}.tabs .lang-icon.r{font-size:14px}}
+
+/* Python weekly course navigation based on the supplied syllabus */
+.sidebar:has(.syllabus-nav){overflow-y:auto;scrollbar-width:thin;scrollbar-color:#36465e transparent}
+.syllabus-nav{padding:0 9px 12px;gap:2px}
+.unit-title{color:#a9bad7;font-size:10px;letter-spacing:.7px;line-height:1.4;margin:21px 8px 7px;font-weight:800;text-transform:uppercase}
+.unit-title:first-child{margin-top:8px}
+.syllabus-week{display:flex;gap:9px;align-items:flex-start;padding:10px 7px;white-space:normal;font-size:11px;line-height:1.45}
+.syllabus-week .week-number{display:grid;place-items:center;flex:none;width:19px;height:19px;border:1px solid #566b87;border-radius:50%;font-size:10px;color:#dbe8fa;line-height:1}
+.syllabus-week.active{background:#263e51;border-color:#54768a}
+.syllabus-week.active .week-number{border-color:#9bdbd7;color:#a9f4e9}
+@media(max-width:800px){.sidebar:has(.syllabus-nav){display:block;max-height:320px}.sidebar:has(.syllabus-nav) .pane-title:first-child,.sidebar:has(.syllabus-nav) .file-label{display:none}.syllabus-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.unit-title{grid-column:1/-1}.syllabus-week{min-width:0}}
+@media(max-width:560px){.syllabus-nav{grid-template-columns:minmax(0,1fr)}.sidebar:has(.syllabus-nav){max-height:370px}}
