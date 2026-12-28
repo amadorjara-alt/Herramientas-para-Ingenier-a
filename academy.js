@@ -1,29 +1,54 @@
 import {courses,schema,setup} from "./courses.js?v=c8912-1";
 import {mountSimulator} from "./simulators.js";
+import {initStudyUI,makeCurriculumFilter} from "./study-ui.js?v=comfort-1";
+import {highlighted} from "./code-highlight.js?v=comfort-1";
 const $=id=>document.getElementById(id);
 const PREFIX="ingenieria.academy.v2.";
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(PREFIX+key))??fallback;}catch{return fallback;}};
 const write=(key,value)=>{try{localStorage.setItem(PREFIX+key,JSON.stringify(value));return true;}catch{return false;}};
 let progress=read("progress",{}), drafts=read("drafts",{}), current=read("current",{}), active="r", lesson, mode="learn", busy=false, worker=null, rRuntime=null, runId=0, timer=null, traceFrames=[], traceIndex=0, traceSource="", grade=null;
 const tabs=[...document.querySelectorAll("#tabs [data-lang]")], modeTabs=[...document.querySelectorAll(".content-tabs [data-mode]")];
-const initial=new URLSearchParams(location.search).get("lang");if(initial in courses)active=initial;else if(current.lang in courses)active=current.lang;
+const initialQuery=new URLSearchParams(location.search);
+const initial=initialQuery.get("lang");if(Object.hasOwn(courses,initial))active=initial;else if(Object.hasOwn(courses,current.lang))active=current.lang;
 const getCourse=()=>courses[active];
 const getIndex=()=>getCourse().lessons.indexOf(lesson);
+const curriculumFilter=makeCurriculumFilter({
+  container:$("lesson-list"),input:$("lesson-search"),status:$("search-status"),
+  itemSelector:".lesson-button",groupSelector:".unit-section,.week-section",
+  pendingButton:$("pending-filter"),isDone:item=>!!progress[item.dataset.id],clearButton:$("clear-search")
+});
+function setDrawer(open,restoreFocus=false){
+  $("sidebar").classList.toggle("open",open);
+  $("mobile-menu").setAttribute("aria-expanded",String(open));
+  $("sidebar-backdrop").hidden=!open;
+  $("main").inert=open;
+  if(open)$("close-sidebar").focus();
+  else if(restoreFocus)$("mobile-menu").focus();
+}
+function syncLocation(){
+  const url=new URL(location.href);
+  url.searchParams.set("lang",active);
+  if(lesson)url.searchParams.set("lesson",lesson.id);
+  if(mode!=="learn")url.searchParams.set("mode",mode);else url.searchParams.delete("mode");
+  try{history.replaceState(null,"",url.href);}catch{}
+}
 function saveDraft(){
   if(!lesson)return;drafts[lesson.id]=$("code").value;
   $("save-state").textContent=write("drafts",drafts)?"Borrador guardado localmente":"Guardado local no disponible";
 }
 function updateProgress(){
   const all=getCourse().lessons,count=all.filter(l=>progress[l.id]).length,pct=Math.round(count/all.length*100);
-  $("progress-bar").style.width=pct+"%";$("progress-text").textContent=count+" de "+all.length+" completadas";$("progress-percent").textContent=pct+"%";
+  $("progress-bar").style.width=pct+"%";$("progress-track").setAttribute("aria-valuenow",String(pct));$("progress-text").textContent=count+" de "+all.length+" completadas";$("progress-percent").textContent=pct+"%";
   $("completion").textContent=progress[lesson.id]?"✓ Completada":"Pendiente";
   $("next-completed").hidden=!progress[lesson.id]||getIndex()===all.length-1;
   for(const b of $("lesson-list").querySelectorAll("button")){const done=!!progress[b.dataset.id];b.classList.toggle("complete",done);b.querySelector(".lesson-dot").textContent=done?"✓":String(all.findIndex(l=>l.id===b.dataset.id)+1);}
+  curriculumFilter.refresh();
 }
 function makeSidebar(){
   const course=getCourse(),nav=$("lesson-list");nav.replaceChildren();let i=0;
   function addLesson(host,l){
     const index=i++,b=document.createElement("button");b.className="lesson-button";b.dataset.id=l.id;
+    b.dataset.search=[l.title,l.unit,l.week?"Semana "+l.week:"",l.weekTitle,l.session?"Sesión "+l.session:"",l.sessionTitle].filter(Boolean).join(" ");
     const dot=document.createElement("span");dot.className="lesson-dot";dot.textContent=String(i);
     const label=document.createElement("span");label.className="lesson-name";label.textContent=l.title;
     b.append(dot,label);b.addEventListener("click",()=>select(index));host.append(b);
@@ -35,13 +60,9 @@ function makeSidebar(){
   }
   for(const unit of course.units){
     const weekly=unit.lessons.some(l=>Number.isInteger(l.week));
-    if(!weekly){
-      const title=document.createElement("div");title.className="unit-title";title.textContent=unit.title;nav.append(title);
-      if(unit.note){const note=document.createElement("p");note.className="unit-note";note.textContent=unit.note;nav.append(note);}
-      unit.lessons.forEach(l=>addLesson(nav,l));continue;
-    }
     const host=section(nav,unit.title,"unit-section");
     if(unit.note){const note=document.createElement("p");note.className="unit-note";note.textContent=unit.note;host.append(note);}
+    if(!weekly){unit.lessons.forEach(l=>addLesson(host,l));continue;}
     let currentWeek=null,currentSession=null,weekHost=host;
     for(const l of unit.lessons){
       if(l.week!==currentWeek){
@@ -56,6 +77,7 @@ function makeSidebar(){
       addLesson(weekHost,l);
     }
   }
+  curriculumFilter.reset();
 }
 function makeTable(columns,rows){
   const wrap=document.createElement("div");wrap.className="table-scroll";const table=document.createElement("table");table.className="data-table";
@@ -75,16 +97,17 @@ function select(index,opts={}){
   current={...current,lang:active,[active]:lesson.id};write("current",current);
   for(const tab of tabs){const yes=tab.dataset.lang===active;tab.setAttribute("aria-selected",String(yes));tab.id="tab-"+tab.dataset.lang;tab.tabIndex=yes?0:-1;}
   $("main").setAttribute("aria-labelledby","tab-"+active);
+  for(const tab of tabs)tab.setAttribute("aria-controls","main");
   $("course-name").textContent=c.short;$("breadcrumb").textContent=c.name+(lesson.week?" / Semana "+lesson.week+(lesson.session?" / Sesión "+lesson.session:""):" / Lección "+(getIndex()+1)+" de "+c.lessons.length);
   $("unit-heading").textContent=lesson.unit+(lesson.week?" · Semana "+lesson.week:"");$("lesson-title").textContent=lesson.title;$("course-intro").textContent=(lesson.sessionTitle?lesson.sessionTitle+". ":"")+c.intro;
   $("prev").disabled=getIndex()===0;$("next").disabled=getIndex()===c.lessons.length-1;
-  $("theory").textContent=lesson.theory;$("example-file").textContent=c.file;$("example-code").textContent=lesson.example;$("task-preview").textContent=lesson.task;
+  $("theory").textContent=lesson.theory;$("example-file").textContent=c.file;$("example-code").innerHTML=highlighted(lesson.example||"",active);$("task-preview").textContent=lesson.task;
   $("source").replaceChildren();if(c.source){$("source").append(document.createTextNode(c.source+" "));if(c.sourceUrl){const a=document.createElement("a");a.href=c.sourceUrl;a.target="_blank";a.rel="noopener";a.textContent="Consultar referencia ↗";$("source").append(a);}}
   $("schema-details").hidden=$("schema-practice").hidden=active!=="sql";$("schema-details").open=false;$("schema-practice").open=false;
   const isQuiz=Array.isArray(lesson.quiz), hasTests=Array.isArray(lesson.tests)&&lesson.tests.length>0;
   $("example-callout").hidden=$("example-header").hidden=$("example-code").hidden=isQuiz||hasTests;
   $("start-practice").textContent=isQuiz?"Empezar evaluación →":"Empezar práctica →";
-  $("practice-task").hidden=$("practice-workbench").hidden=isQuiz;
+  $("practice-task").hidden=$("practice-workbench").hidden=$("editor-help").hidden=isQuiz;
   $("quiz-panel").hidden=!isQuiz;
   for(const id of ["python-reference-learn","python-reference-practice"]){
     const details=$(id);if(!details)continue;details.hidden=active!=="python"||isQuiz;details.open=false;
@@ -122,19 +145,21 @@ function select(index,opts={}){
   $("sim-tab").hidden=!lesson.lab;
   $("free-lab").href="./lab.html?lang="+active;
   for(const b of $("lesson-list").querySelectorAll("button")){const yes=b.dataset.id===lesson.id;b.classList.toggle("active",yes);if(yes){b.setAttribute("aria-current","step");for(let p=b.parentElement;p&&p!==$("lesson-list");p=p.parentElement)if(p.tagName==="DETAILS")p.open=true;}else b.removeAttribute("aria-current");}
-  updateProgress();setMode(opts.mode??"learn");if(opts.scroll!==false){$("sidebar").classList.remove("open");$("mobile-menu").setAttribute("aria-expanded","false");window.scrollTo(0,0);}
+  updateProgress();setMode(opts.mode??"learn");
+  requestAnimationFrame(()=>{const nav=$("lesson-list"),b=nav.querySelector(".lesson-button.active");if(b&&!b.hidden&&nav.clientHeight){const outer=nav.getBoundingClientRect(),inner=b.getBoundingClientRect();if(inner.top<outer.top)nav.scrollTop+=inner.top-outer.top-10;else if(inner.bottom>outer.bottom)nav.scrollTop+=inner.bottom-outer.bottom+10;}});if(opts.scroll!==false){const wasOpen=$("sidebar").classList.contains("open");setDrawer(false);window.scrollTo(0,0);if(wasOpen)$("main").focus({preventScroll:true});}
 }
 function switchCourse(lang){
- if(!(lang in courses))return;
+ if(!Object.hasOwn(courses,lang))return;
  if(busy)stop("Ejecución detenida al cambiar de curso.");
  saveDraft();lesson=null;active=lang;makeSidebar();const index=getCourse().lessons.findIndex(l=>l.id===current[lang]);select(index<0?0:index);
 }
 function setMode(next){
- if(next==="sim"&&!lesson.lab)next="learn";
+ if(!["learn","practice","sim"].includes(next)||next==="sim"&&!lesson.lab)next="learn";
  mode=next;
  for(const b of modeTabs){const yes=b.dataset.mode===mode;b.setAttribute("aria-selected",String(yes));b.tabIndex=yes?0:-1;}
  for(const m of ["learn","practice","sim"])$(m+"-panel").hidden=m!==mode;
  if(mode==="sim")mountSimulator(lesson.lab,active);
+ syncLocation();
 }
 function mountQuiz(){
  const questions=lesson.quiz,host=$("quiz-questions");host.replaceChildren();
@@ -168,9 +193,11 @@ $("quiz-panel").addEventListener("submit",event=>{
 });
 $("quiz-retry").addEventListener("click",()=>{mountQuiz();hideFeedback();});
 function paint(){
- const code=$("code");const lineCount=code.value.split("\n").length;$("gutter").textContent=Array.from({length:lineCount},(_,i)=>i+1).join("\n");
+ const code=$("code"),highlight=$("highlight"),lineCount=code.value.split("\n").length;
+ $("gutter").textContent=Array.from({length:lineCount},(_,i)=>i+1).join("\n");
+ highlight.innerHTML=highlighted(code.value,active);
  $("line-pos").textContent="Línea "+code.value.slice(0,code.selectionStart).split("\n").length;
- $("gutter").scrollTop=code.scrollTop;
+ highlight.scrollTop=code.scrollTop;highlight.scrollLeft=code.scrollLeft;$("gutter").scrollTop=code.scrollTop;
 }
 function hideFeedback(){$("feedback").hidden=true;}
 function showFeedback(ok,msg){
@@ -305,13 +332,19 @@ $("sim-copy").addEventListener("click",()=>copy($("sim-code").textContent,$("sim
 $("run").addEventListener("click",()=>run());$("check").addEventListener("click",()=>run({check:true}));$("trace").addEventListener("click",()=>run({trace:true}));$("clean").addEventListener("click",()=>{lines=0;resetOutput();hideFeedback();$("trace-panel").hidden=true;});
 $("answer-form").addEventListener("submit",e=>{e.preventDefault();checkAnswer(lesson.choice?$("choice-list").querySelector("input:checked")?.value:$("answer-input").value);});
 $("trace-prev").addEventListener("click",()=>{traceIndex--;renderTrace();});$("trace-next").addEventListener("click",()=>{traceIndex++;renderTrace();});$("trace-slider").addEventListener("input",e=>{traceIndex=Number(e.target.value);renderTrace();});
-$("mobile-menu").addEventListener("click",()=>{const yes=$("sidebar").classList.toggle("open");$("mobile-menu").setAttribute("aria-expanded",String(yes));});
+$("mobile-menu").addEventListener("click",()=>setDrawer(!$("sidebar").classList.contains("open")));
+$("close-sidebar").addEventListener("click",()=>setDrawer(false,true));
+$("sidebar-backdrop").addEventListener("click",()=>setDrawer(false,true));
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&$("sidebar").classList.contains("open"))setDrawer(false,true);
+});
+window.matchMedia("(max-width:900px)").addEventListener("change",event=>{if(!event.matches)setDrawer(false);});
 $("clear-progress").addEventListener("click",()=>{if(confirm("¿Eliminar solo el progreso de "+getCourse().name+"? Conservaremos los borradores.")){for(const l of getCourse().lessons)delete progress[l.id];write("progress",progress);updateProgress();hideFeedback();}});
+initStudyUI();
 switchCourse(active);
-const initialQuery=new URLSearchParams(location.search);
 const initialLesson=initialQuery.get("lesson");
 if(initialLesson){
   const index=getCourse().lessons.findIndex(l=>l.id===initialLesson);
-  if(index>=0)select(index,{mode:initialQuery.get("mode")==="practice"?"practice":"learn"});
+  if(index>=0)select(index,{mode:initialQuery.get("mode")||"learn"});
 }
 

@@ -5,44 +5,70 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#172335">
 <title>Ingeniería Studio · Aprende y practica</title>
-<link rel="stylesheet" href="./academy.css?v=c8912-1">
+<script>
+try{
+  const p=JSON.parse(localStorage.getItem("ingenieria.study.preferences.v1")||"{}");
+  document.documentElement.dataset.theme=p.theme==="dark"||(p.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";
+  if([14,16,18,20].includes(p.reading))document.documentElement.style.setProperty("--reading-size",p.reading+"px");
+  if([12,14,16,18,20].includes(p.code))document.documentElement.style.setProperty("--code-size",p.code+"px");
+}catch{}
+</script>
+<link rel="stylesheet" href="./studio.css?v=comfort-1">
 </head>
-<body>
+<body class="academy-page">
+<a class="skip-link" href="#main">Ir al contenido de la lección</a>
 <div class="shell">
 <header class="topbar">
-  <a href="./" class="brand" aria-label="Ingeniería Studio"><span class="brandmark">∑</span><span>Ingeniería<span class="accent">.</span><small>STUDIO</small></span></a>
-  <nav id="tabs" role="tablist" aria-label="Cursos">
+  <a href="./" class="brand" aria-label="Ingeniería Studio"><span class="brandmark" aria-hidden="true">∑</span><span>Ingeniería<span class="accent">.</span><small>STUDIO</small></span></a>
+  <nav id="tabs" class="course-tabs" role="tablist" aria-label="Cursos">
     <button data-lang="python" role="tab"><span class="tab-symbol python">Py</span>Python</button>
     <button data-lang="sql" role="tab"><span class="tab-symbol sql">▤</span>SQL</button>
     <button data-lang="r" role="tab"><span class="tab-symbol r">R</span>R Studio</button>
     <button data-lang="stata" role="tab"><span class="tab-symbol stata">St</span>Stata</button>
   </nav>
-  <a class="lab-link" id="free-lab" href="./lab.html">Laboratorio libre <span aria-hidden="true">↗</span></a>
+  <div class="top-actions">
+    <a class="top-action lab-link" id="free-lab" href="./lab.html" aria-label="Laboratorio libre" title="Laboratorio libre"><span class="top-action-symbol" aria-hidden="true">›_</span><span class="action-label">Laboratorio</span></a>
+    <button id="focus-toggle" class="top-action" type="button" aria-pressed="false" aria-label="Modo concentración" title="Modo concentración (Esc para salir)"><span aria-hidden="true" class="top-action-symbol">⛶</span><span class="action-label" data-focus-text>Concentración</span></button>
+    <details class="study-settings" id="study-settings">
+      <summary aria-label="Ajustes de estudio" title="Ajustes de estudio"><strong aria-hidden="true">Aa</strong><span class="action-label">Ajustes</span></summary>
+      <div class="settings-panel">
+        <h2>Ajustes de estudio</h2><p>Se aplican a todos tus cursos y laboratorios.</p>
+        <div class="settings-field"><span class="settings-label" id="theme-label">Apariencia</span><div class="theme-options" role="group" aria-labelledby="theme-label">
+          <button type="button" data-theme-choice="light" aria-pressed="false">Claro</button><button type="button" data-theme-choice="dark" aria-pressed="false">Oscuro</button><button type="button" data-theme-choice="system" aria-pressed="true">Sistema</button>
+        </div></div>
+        <div class="settings-field"><span class="settings-label" id="reading-label">Tamaño de lectura</span><div class="size-row" role="group" aria-labelledby="reading-label"><button type="button" data-size-key="reading" data-step="-1" aria-label="Reducir tamaño de lectura">−</button><output data-size-value="reading" aria-live="polite">16 px</output><button type="button" data-size-key="reading" data-step="1" aria-label="Aumentar tamaño de lectura">+</button></div></div>
+        <div class="settings-field"><span class="settings-label" id="code-size-label">Tamaño del código</span><div class="size-row" role="group" aria-labelledby="code-size-label"><button type="button" data-size-key="code" data-step="-1" aria-label="Reducir tamaño del código">−</button><output data-size-value="code" aria-live="polite">14 px</output><button type="button" data-size-key="code" data-step="1" aria-label="Aumentar tamaño del código">+</button></div></div>
+        <button type="button" class="settings-reset" id="reset-study">Restablecer preferencias</button>
+      </div>
+    </details>
+  </div>
 </header>
 <div class="course-layout">
 <aside class="sidebar" id="sidebar">
-  <div class="course-meta">
+  <div class="course-meta"><button type="button" class="sidebar-close" id="close-sidebar" aria-label="Cerrar temario">×</button>
     <div class="course-label">RUTA DE APRENDIZAJE</div>
     <h2 id="course-name">Estadística y Probabilidades I</h2>
-    <div class="progress-track" aria-label="Progreso"><div id="progress-bar" class="progress-bar"></div></div>
+    <div class="progress-track" id="progress-track" role="progressbar" aria-label="Progreso del curso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-bar" class="progress-bar"></div></div>
     <div class="progress-label"><span id="progress-text">0 de 0 completadas</span><strong id="progress-percent">0%</strong></div>
   </div>
+  <div class="search-tools"><label class="sr-only" for="lesson-search">Buscar en el temario</label><div class="search-field"><span class="search-icon" aria-hidden="true">⌕</span><input id="lesson-search" type="text" inputmode="search" autocomplete="off" placeholder="Buscar en el temario"><button class="search-clear" type="button" id="clear-search" aria-label="Limpiar búsqueda" hidden>×</button></div><div class="search-meta"><span class="search-count" id="search-status" aria-live="polite"></span><button type="button" class="filter-btn" id="pending-filter" aria-pressed="false">Solo pendientes</button></div></div>
   <nav id="lesson-list" aria-label="Lecciones" class="lesson-list"></nav>
-  <div class="sidebar-foot"><a href="https://github.com/amadorjara-alt/Herramientas-para-Ingenier-a" target="_blank" rel="noopener">Repositorio ↗</a><button id="clear-progress" class="plain">Reiniciar progreso</button></div>
+  <div class="sidebar-foot"><a href="https://github.com/amadorjara-alt/SISTEMAS-DE-INFORMACION-HERRAMIENTAS-PARA-INGENIERIA" target="_blank" rel="noopener">Repositorio ↗</a><button id="clear-progress" class="plain">Reiniciar progreso</button></div>
 </aside>
+<button class="sidebar-backdrop" id="sidebar-backdrop" type="button" aria-label="Cerrar temario" hidden></button>
 <main id="main" role="tabpanel" aria-labelledby="tab-r" tabindex="-1">
-  <div class="top-context"><button class="outline mobile-menu" id="mobile-menu" aria-expanded="false" aria-controls="sidebar">☰ Lecciones</button><span id="breadcrumb"></span><span class="local-badge"><span></span> Progreso local</span></div>
+  <div class="top-context"><button class="outline mobile-menu" id="mobile-menu" aria-expanded="false" aria-controls="sidebar">☰ Temario</button><span id="breadcrumb"></span><span class="local-badge"><span></span> Progreso local</span></div>
   <section class="lesson-header"><div>
     <div class="kicker" id="unit-heading"></div>
     <h1 id="lesson-title"></h1>
     <p id="course-intro"></p>
-  </div><div class="lesson-nav"><button id="prev" class="outline" aria-label="Lección anterior">←</button><button id="next" class="outline" aria-label="Lección siguiente">→</button></div></section>
+  </div><div class="lesson-nav"><button id="prev" class="outline" aria-label="Lección anterior">← <span class="nav-label">Anterior</span></button><button id="next" class="outline" aria-label="Lección siguiente"><span class="nav-label">Siguiente</span> →</button></div></section>
   <div class="content-tabs" role="tablist" aria-label="Modo de aprendizaje">
-    <button data-mode="learn" role="tab" aria-selected="true">Aprender</button>
-    <button data-mode="practice" role="tab">Practicar <span aria-hidden="true">↗</span></button>
-    <button data-mode="sim" role="tab" id="sim-tab">Simulador</button>
+    <button data-mode="learn" id="mode-learn" aria-controls="learn-panel" role="tab" aria-selected="true">Teoría</button>
+    <button data-mode="practice" id="mode-practice" aria-controls="practice-panel" role="tab">Práctica</button>
+    <button data-mode="sim" role="tab" id="sim-tab" aria-controls="sim-panel">Simulador</button>
   </div>
-  <section id="learn-panel" class="content-panel">
+  <section id="learn-panel" role="tabpanel" aria-labelledby="mode-learn" class="content-panel">
     <div class="card theory"><h2>Conceptos clave</h2><p id="theory"></p><div class="callout" id="example-callout"><span class="callout-icon">i</span><div><strong>Ejemplo resuelto</strong><p>Explora el código, ejecútalo y modifica los valores para comprender el resultado.</p></div></div>
     <div class="sample-head" id="example-header"><span id="example-file">analisis.R</span><button id="load-example" class="mini-btn">Probar ejemplo ↗</button></div><pre id="example-code" class="sample-code"></pre></div>
     <div class="start-card"><div><h2>Tu turno</h2><p id="task-preview"></p></div><button id="start-practice" class="primary">Empezar práctica →</button></div>
@@ -50,27 +76,28 @@
     <details class="schema card" id="python-reference-learn" hidden><summary>Explorar datos y resultado esperado</summary><div class="python-reference" id="python-reference-learn-body"></div></details>
     <p class="source" id="source"></p>
   </section>
-  <section id="practice-panel" class="content-panel" hidden>
+  <section id="practice-panel" role="tabpanel" aria-labelledby="mode-practice" class="content-panel" hidden>
     <div class="card task-card" id="practice-task"><div class="task-top"><span class="task-tag">RETO DE PRÁCTICA</span><span id="completion" class="completion"></span></div><h2 id="task"></h2><p id="instructions"></p><div class="task-buttons"><button class="outline" id="hint">Ver pista</button><button class="plain" id="solution">Mostrar solución</button></div><div id="hint-box" class="hint-box" hidden></div></div>
     <details class="schema card" id="schema-practice" hidden><summary>Tablas y datos disponibles</summary><div id="schema-tables"></div></details>
     <form id="quiz-panel" class="card quiz-card" hidden><h2>Evaluación de práctica</h2><p id="quiz-desc"></p><div id="quiz-questions"></div><div class="quiz-actions"><button class="primary" type="submit" id="quiz-submit">Corregir evaluación</button><button type="button" class="outline" id="quiz-retry" hidden>Volver a intentar</button></div><p id="quiz-score" role="status" aria-live="polite"></p></form>
     <details class="schema card" id="python-reference-practice" hidden><summary>Datos y resultado esperado</summary><div class="python-reference" id="python-reference-practice-body"></div></details>
     <details class="card python-input" id="python-input" hidden><summary>Entrada de datos para input()</summary><p>Escribe una entrada por línea antes de ejecutar el programa. Al comprobar un reto con entrada, se usan los datos de prueba indicados.</p><textarea id="stdin" aria-label="Entradas para Python, una por línea" spellcheck="false" placeholder="Ejemplo: 7"></textarea></details>
     <div class="workbench" id="practice-workbench">
-      <section class="editor-card" aria-label="Editor de código"><div class="work-head"><span><span class="file-dot"></span> <strong id="file-name"></strong></span><div><button class="small-btn" id="reset-code">Restaurar</button><button class="small-btn" id="copy-code">Copiar</button><button class="small-btn" id="download-code">Descargar ↓</button></div></div><div class="editor-main"><pre id="gutter" aria-hidden="true"></pre><textarea id="code" aria-label="Editor de código" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea></div><div class="editor-footer"><span id="line-pos">Línea 1</span><button class="small-btn" id="trace" hidden>▶ Paso a paso</button><button class="run-btn" id="run">▶ Ejecutar</button><button class="run-btn check-btn" id="check">✓ Comprobar</button></div></section>
+      <section class="editor-card" aria-label="Editor de código"><div class="work-head"><span><span class="file-dot"></span> <strong id="file-name"></strong></span><div><button class="small-btn" id="reset-code">Restaurar</button><button class="small-btn" id="copy-code">Copiar</button><button class="small-btn" id="download-code">Descargar ↓</button></div></div><div class="editor-main"><pre id="gutter" class="gutter" aria-hidden="true"></pre><div class="code-wrap"><pre id="highlight" aria-hidden="true"></pre><textarea id="code" aria-label="Editor de código" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-describedby="editor-help"></textarea></div></div><div class="editor-footer"><span id="line-pos">Línea 1</span><button class="small-btn" id="trace" hidden>▶ Paso a paso</button><button class="run-btn" id="run">▶ Ejecutar</button><button class="run-btn check-btn" id="check">✓ Comprobar</button></div></section>
       <section class="output-card card" aria-label="Resultados"><div class="work-head"><strong>Resultados</strong><button class="plain" id="clean">Limpiar</button></div><div class="result-status"><span id="status">Listo</span><span id="duration"></span></div><div id="output" class="output" role="log" aria-live="polite"><div class="empty-output"><span>›_</span><p>Ejecuta tu código para ver los resultados.</p></div></div><div class="result-footer" id="runtime-note"></div></section>
     </div>
+    <p class="editor-help" id="editor-help">Editor: Tab para sangría · Mayús + Tab para salir · Ctrl + Enter para ejecutar.</p>
     <div class="card" id="trace-panel" hidden><div class="trace-heading"><h2>Ejecución paso a paso</h2><span id="step-count"></span></div><div id="trace-line"></div><table class="data-table" id="variables"><thead><tr><th>Variable</th><th>Valor</th></tr></thead><tbody></tbody></table><div class="trace-buttons"><button class="outline" id="trace-prev">← Atrás</button><input type="range" id="trace-slider" min="0" max="0" value="0" aria-label="Paso de ejecución"><button class="outline" id="trace-next">Siguiente →</button></div></div>
     <form id="answer-form" class="card answer" hidden><h2>Comprueba tu respuesta</h2><p id="answer-help"></p><div id="choice-list"></div><div class="answer-controls"><input id="answer-input" aria-label="Tu respuesta" placeholder="Escribe tu respuesta" autocomplete="off"><button class="primary" type="submit">Validar respuesta</button></div></form>
     <div id="feedback" class="feedback" role="status" hidden></div>
     <button id="next-completed" class="primary" hidden>Continuar a la siguiente lección →</button>
   </section>
-  <section id="sim-panel" class="content-panel" hidden><div class="card sim-card"><div class="task-tag">LABORATORIO INTERACTIVO</div><h2 id="sim-title"></h2><p id="sim-desc"></p><div id="sim-controls"></div><div class="chart-area"><canvas id="sim-chart" width="800" height="280" aria-label="Gráfico estadístico"></canvas></div><div id="sim-stats" class="sim-stats"></div><div class="sample-head"><span id="sim-file">Código equivalente en R</span><button id="sim-copy" class="mini-btn">Copiar</button></div><pre class="sample-code" id="sim-code"></pre><p class="muted">Los gráficos de este simulador se calculan en el navegador y no requieren iniciar webR.</p></div></section>
+  <section id="sim-panel" role="tabpanel" aria-labelledby="sim-tab" class="content-panel" hidden><div class="card sim-card"><div class="task-tag">LABORATORIO INTERACTIVO</div><h2 id="sim-title"></h2><p id="sim-desc"></p><div id="sim-controls"></div><div class="chart-area"><canvas id="sim-chart" width="800" height="280" aria-label="Gráfico estadístico"></canvas></div><div id="sim-stats" class="sim-stats"></div><div class="sample-head"><span id="sim-file">Código equivalente en R</span><button id="sim-copy" class="mini-btn">Copiar</button></div><pre class="sample-code" id="sim-code"></pre><p class="muted">Los gráficos de este simulador se calculan en el navegador y no requieren iniciar webR.</p></div></section>
   <footer class="footer"><span>Ingeniería Studio · Prácticas de aprendizaje</span><span id="save-state">Borradores guardados localmente</span></footer>
 </main>
 </div>
 </div>
-<script type="module" src="./academy.js?v=c8912-1"></script>
+<script type="module" src="./academy.js?v=comfort-1"></script>
 </body>
 </html>
 

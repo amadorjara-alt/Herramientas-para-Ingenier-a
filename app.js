@@ -1,4 +1,6 @@
 import {courses} from "./courses.js?v=c8912-1";
+import {initStudyUI,makeCurriculumFilter} from "./study-ui.js?v=comfort-1";
+import {highlighted} from "./code-highlight.js?v=comfort-1";
 const $ = id => document.getElementById(id);
 const languages = {
   python: {
@@ -53,33 +55,14 @@ function persist() {
   } catch { $("save-status").textContent = "Guardado local no disponible"; }
 }
 const code = $("code");
-const escape = str => str.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
-const kw = {
-  python: /^(?:import|from|as|def|class|return|if|elif|else|for|while|in|with|try|except|finally|raise|lambda|yield|break|continue|pass|and|or|not|is|True|False|None)$/,
-  sql: /^(?:SELECT|FROM|WHERE|CREATE|TABLE|INSERT|INTO|VALUES|ORDER|BY|GROUP|HAVING|JOIN|ON|LEFT|RIGHT|INNER|AS|DESC|ASC|LIMIT|UPDATE|DELETE|SET|DROP|BEGIN|COMMIT|INTEGER|TEXT|REAL|NULL|AND|OR|NOT|DISTINCT|WITH|UNION)$/i,
-  r: /^(?:if|else|for|while|repeat|function|in|next|break|TRUE|FALSE|NULL|NA|Inf|NaN)$/,
-  stata: /^(?:clear|input|end|summarize|histogram|regress|twoway|scatter|lfit|tabstat|by|use|save|generate|replace|if|foreach|forvalues|display|list|sort|drop|keep|rename|set|local|global|do|log)$/i
-};
-function paint() {
-  if (active === "stata") { paintStata(); return; }
-  const value = code.value;
-  const pattern = active === "sql"
-    ? /(--[^\n]*|\/\*[\s\S]*?\*\/|'(?:''|[^'])*'|"(?:[^"\\]|\\.)*"|\b\d+(?:\.\d+)?\b|[A-Za-z_]\w*)/g
-    : /(#.*$|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|\b\d+(?:\.\d+)?\b|[A-Za-z_]\w*)/gm;
-  let html = "", idx = 0;
-  for (const match of value.matchAll(pattern)) {
-    const word = match[0];
-    html += escape(value.slice(idx, match.index));
-    const type = /^(#|--|\/\*)/.test(word) ? "comment" : /^['"]/.test(word) ? "str" :
-      /^\d/.test(word) ? "num" : kw[active].test(word) ? "key" :
-      /^\s*\(/.test(value.slice(match.index + word.length)) ? "fn" : "";
-    html += type ? '<span class="tok-' + type + '">' + escape(word) + "</span>" : escape(word);
-    idx = match.index + word.length;
-  }
-  $("highlight").innerHTML = html + escape(value.slice(idx)) + "\n";
-  $("gutter").textContent = Array.from({length: value.split("\n").length}, (_, i) => i+1).join("\n");
-  syncScroll();
-  cursor();
+const curriculumFilter=makeCurriculumFilter({
+  container:$("examples"),input:$("lesson-search"),status:$("search-status"),
+  itemSelector:"[data-search]",groupSelector:".lab-unit,.lab-week",clearButton:$("clear-search")
+});
+function paint(){
+  $("highlight").innerHTML=highlighted(code.value,active);
+  $("gutter").textContent=Array.from({length:code.value.split("\n").length},(_,i)=>i+1).join("\n");
+  syncScroll();cursor();
 }
 function syncScroll() {
   $("highlight").scrollTop = code.scrollTop;
@@ -89,22 +72,6 @@ function syncScroll() {
 function cursor() {
   const lines = code.value.slice(0, code.selectionStart).split("\n");
   $("cursor").textContent = "Lín " + lines.length + ", Col " + (lines.at(-1).length + 1);
-}
-// Stata uses * for line comments and // for inline comments.
-function paintStata() {
-  const raw = code.value;
-  const token = /(^\s*\*[^\n]*|\/\/[^\n]*|"(?:[^"\\]|\\.)*"|\b\d+(?:\.\d+)?\b|[A-Za-z_]\w*)/gm;
-  let html = "", idx = 0;
-  for (const match of raw.matchAll(token)) {
-    const word = match[0];
-    html += escape(raw.slice(idx, match.index));
-    const type = /^\s*\*|^\/\//.test(word) ? "comment" : /^"/.test(word) ? "str" : /^\d/.test(word) ? "num" : kw.stata.test(word) ? "key" : "";
-    html += type ? '<span class="tok-' + type + '">' + escape(word) + "</span>" : escape(word);
-    idx = match.index + word.length;
-  }
-  $("highlight").innerHTML = html + escape(raw.slice(idx)) + "\n";
-  $("gutter").textContent = Array.from({length: raw.split("\n").length}, (_, i) => i + 1).join("\n");
-  syncScroll(); cursor();
 }
 function updateExampleSelection() {
   document.querySelectorAll("button.example").forEach(button => {
@@ -165,7 +132,7 @@ function switchLanguage(lang, focus = false) {
       }
       const a=document.createElement("a");a.className="example course-link";
       a.href="./index.html?"+new URLSearchParams({lang,lesson:l.id,mode:"practice"}).toString();
-      a.textContent=l.title+" ↗";weekHost.append(a);
+      a.textContent=l.title+" ↗";a.dataset.search=[l.title,unit.title,l.week?"Semana "+l.week:"",l.weekTitle,l.session?"Sesión "+l.session:"",l.sessionTitle].filter(Boolean).join(" ");weekHost.append(a);
     }
     examples.append(section);
   }
@@ -179,8 +146,10 @@ function switchLanguage(lang, focus = false) {
       if (states[lang].code!==content && !config.examples.some(([,example])=>example===states[lang].code) && !confirm("¿Reemplazar el código del editor con este ejemplo?")) return;
       changeCode(content);code.focus();
     });
-    button.dataset.exampleCode=content;examples.append(button);
+    button.dataset.exampleCode=content;button.dataset.search=name;examples.append(button);
   });
+  curriculumFilter.reset();
+  const url=new URL(location.href);url.searchParams.set("lang",lang);try{history.replaceState(null,"",url.href);}catch{}
   code.value = states[lang].code;
   code.selectionStart = code.selectionEnd = 0;
   code.scrollTop = code.scrollLeft = 0;
@@ -378,5 +347,6 @@ $("download").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(href), 1000);
 });
 const requestedLang = new URLSearchParams(location.search).get("lang");
+initStudyUI();
 switchLanguage(Object.hasOwn(languages, requestedLang) ? requestedLang : active);
 
