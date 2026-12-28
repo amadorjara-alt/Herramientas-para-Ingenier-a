@@ -1,4 +1,4 @@
-import {cardFor,exampleFor,starterFor,changed,diagnosis,responseGuide} from "./guide.js?v=tutor-1";
+import {cardFor,exampleFor,starterFor,changed,diagnosis,responseGuide} from "./guide.js?v=tutor-2";
 import {courses,schema,setup} from "./courses.js?v=c8912-1";
 import {mountSimulator} from "./simulators.js?v=tutor-1";
 import {initStudyUI,makeCurriculumFilter} from "./study-ui.js?v=tutor-1";
@@ -387,7 +387,9 @@ for(const b of modeTabs){
  b.addEventListener("keydown",e=>{const visible=modeTabs.filter(t=>!t.hidden);let i=visible.indexOf(b);if(e.key==="ArrowRight")i=(i+1)%visible.length;else if(e.key==="ArrowLeft")i=(i-1+visible.length)%visible.length;else return;e.preventDefault();setMode(visible[i].dataset.mode);visible[i].focus();});
 }
 $("prev").addEventListener("click",()=>select(getIndex()-1));$("next").addEventListener("click",()=>select(getIndex()+1));$("next-completed").addEventListener("click",()=>select(getIndex()+1));
-$("start-practice").addEventListener("click",()=>setMode("practice"));
+$("start-practice").addEventListener("click",()=>{
+  setMode("practice");$("mode-practice").focus({preventScroll:true});$("mode-practice").scrollIntoView({block:"start"});
+});
 $("load-example").addEventListener("click",()=>{
  const example=exampleFor(lesson);
  if(!example)return;

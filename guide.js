@@ -128,6 +128,7 @@ stata-0-4|Si al pasar de x = 2 a x = 4 la recta sube de 7 a 13, ¿cuánto sube p
 export const cardFor = id=>cards.get(id);
 const examples={
  "sql-0-0":"SELECT * FROM readings;",
+ "c8912-joins":"SELECT e.name, COUNT(m.id) AS intervenciones\nFROM equipment e LEFT JOIN maintenance m ON m.equipment_id=e.id\nGROUP BY e.id,e.name;",
  "c8912-explorar":"SELECT type, name FROM sqlite_master WHERE name LIKE 'e%';",
  "c8912-puente":"CREATE TABLE taller(id INTEGER PRIMARY KEY);\nCREATE TABLE reserva(taller_id INTEGER REFERENCES taller(id), dia TEXT, PRIMARY KEY(taller_id,dia));",
  "sql-2-5":"CREATE TABLE borrador(id INTEGER);\nDROP TABLE borrador;",
