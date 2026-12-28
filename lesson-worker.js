@@ -22,6 +22,36 @@ function sameOutput(a,b){
   if(a===b)return true;
   return a!=="" && b!=="" && Number.isFinite(Number(a)) && Number.isFinite(Number(b)) && Math.abs(Number(a)-Number(b))<1e-8;
 }
+function compareSQL(actual,desired,ordered){
+  if(actual.length!==desired.length)return {why:"Se obtuvieron "+actual.length+" conjuntos de resultados y se esperaban "+desired.length+".",next:"Comprueba si falta una consulta o si dejaste consultas auxiliares en el editor."};
+  for(const [i,a] of actual.entries()){
+    const b=desired[i];
+    if(a.columns.length!==b.columns.length)return {why:"El resultado tiene "+a.columns.length+" columnas y se necesitan "+b.columns.length+".",next:"Revisa la cantidad y el orden de las columnas solicitadas."};
+    if(a.values.length!==b.values.length)return {why:"Se obtuvieron "+a.values.length+" filas y se esperaban "+b.values.length+".",next:a.values.length>b.values.length?"Busca filas repetidas, uniones que multiplican registros o filtros incompletos.":"Revisa los límites de los filtros, los valores NULL y las filas que se descartan."};
+    if(equalRows(a.values,b.values,ordered))continue;
+    if(ordered&&equalRows(a.values,b.values,false))return {why:"Las filas son correctas pero aparecen en otro orden.",next:"Revisa las columnas de ORDER BY y su dirección ASC o DESC."};
+    const rows=normalize(a.values),target=normalize(b.values);
+    if(ordered){
+      const r=rows.findIndex((row,j)=>JSON.stringify(row)!==JSON.stringify(target[j]));
+      const c=rows[r].findIndex((v,j)=>v!==target[r][j]);
+      return {why:"Primera diferencia en la fila "+(r+1)+", columna "+(c+1)+" ("+a.columns[c]+"). Se obtuvo "+text(rows[r][c]).slice(0,80)+".",next:"Comprueba la posición, el cálculo y el dato de origen de esa columna."};
+    }
+    const counts=new Map();
+    for(const row of target){const key=JSON.stringify(row);counts.set(key,(counts.get(key)||0)+1);}
+    const r=rows.findIndex(row=>{const key=JSON.stringify(row),n=counts.get(key)||0;counts.set(key,n-1);return n===0});
+    return {why:"La fila "+(r+1)+" no coincide con las filas solicitadas o aparece demasiadas veces.",next:"Revisa sus valores, la posición de cada columna y las repeticiones."};
+  }
+}
+function comparePython(actual,expected,caseNumber){
+ const a=actual.trim().split("\n"),b=String(expected).trim().split("\n");
+ const prefix=caseNumber?"Caso "+caseNumber+" · ":"";
+ if(!actual.trim())return {why:prefix+"No se imprimió ninguna salida.",next:"Revisa si print() se ejecuta para esta entrada. Una asignación o un return por sí solos no imprimen el resultado."};
+ const i=Math.max(0,Array.from({length:Math.max(a.length,b.length)},(_,j)=>j).findIndex(j=>a[j]!==b[j]));
+ const quote=v=>v===undefined?"sin línea":JSON.stringify(v.slice(0,100));
+ const why=prefix+"Línea de salida "+(i+1)+". Se obtuvo "+quote(a[i])+" y se esperaba "+quote(b[i])+".";
+ const next=a.length!==b.length?"Revisa cuántas líneas imprimes y si print() debe estar dentro o fuera del bucle.":a[i]?.toLowerCase()===b[i]?.toLowerCase()?"Respeta mayúsculas y minúsculas.":Number(a[i])===Number(b[i])?"El valor coincide. Revisa los decimales y el formato.":"Sigue el cálculo paso a paso con los datos de esta prueba.";
+ return {why,next};
+}
 self.onmessage = async ({data:opts}) => {
   const {language,code,check,trace,setup,solution,verify,ordered,expected}=opts;
   try{
@@ -43,7 +73,9 @@ self.onmessage = async ({data:opts}) => {
           const actual=verify?db.exec(verify):result;
           const desired=verify?reference.exec(verify):target;
           if(verify){send("info","Estado de la tabla después de la operación:");for(const set of actual)outputTable(set);}
-          send("grade",equalSets(actual,desired,ordered));
+          const ok=equalSets(actual,desired,ordered);
+          if(!ok)send("detail",compareSQL(actual,desired,ordered));
+          send("grade",ok);
         }
       }finally{db.close();if(reference)reference.close();}
     }else if(language==="python"){
@@ -72,8 +104,9 @@ self.onmessage = async ({data:opts}) => {
           finally{globals.destroy();}
           const actual=captured.join("\n");
           if(actual)send("line",actual);
-          if(error)send("error",error);
-          const ok=!error&&sameOutput(actual,test.expected);
+          if(error)send("stderr",error);
+          const ok=!error&&(opts.strictFormat?actual.trim()===String(test.expected).trim():sameOutput(actual,test.expected));
+          if(!ok&&correct===i)send("detail",error?{error,caseNumber:i+1}:comparePython(actual,test.expected,i+1));
           if(ok)correct++;
           send("info",(ok?"✓ Correcto":"✗ No coincide")+" · Esperado: "+String(test.expected).replaceAll("\n"," | "));
         }
@@ -125,7 +158,11 @@ json.dumps(_studio_frames)`,{globals:session});
             finally{if(typeof result?.destroy==="function")result.destroy();}
           }
         }
-        if(check)send("grade",sameOutput(stdout.join("\n"),expected));
+        if(check){
+          const actual=stdout.join("\n"),ok=sameOutput(actual,expected);
+          if(!ok)send("detail",comparePython(actual,expected));
+          send("grade",ok);
+        }
       }finally{session.destroy();}
     }else{throw new Error("Lenguaje no compatible con este motor.");}
     send("done");

@@ -1,6 +1,7 @@
+import {cardFor,exampleFor,starterFor,changed,diagnosis,responseGuide} from "./guide.js?v=tutor-1";
 import {courses,schema,setup} from "./courses.js?v=c8912-1";
-import {mountSimulator} from "./simulators.js";
-import {initStudyUI,makeCurriculumFilter} from "./study-ui.js?v=comfort-1";
+import {mountSimulator} from "./simulators.js?v=tutor-1";
+import {initStudyUI,makeCurriculumFilter} from "./study-ui.js?v=tutor-1";
 import {highlighted} from "./code-highlight.js?v=comfort-1";
 const $=id=>document.getElementById(id);
 const PREFIX="ingenieria.academy.v2.";
@@ -8,6 +9,7 @@ const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(PREFIX+ke
 const write=(key,value)=>{try{localStorage.setItem(PREFIX+key,JSON.stringify(value));return true;}catch{return false;}};
 let progress=read("progress",{}), drafts=read("drafts",{}), current=read("current",{}), active="r", lesson, mode="learn", busy=false, worker=null, rRuntime=null, runId=0, timer=null, traceFrames=[], traceIndex=0, traceSource="", grade=null;
 const tabs=[...document.querySelectorAll("#tabs [data-lang]")], modeTabs=[...document.querySelectorAll(".content-tabs [data-mode]")];
+const attempts=read("attempts",{});let checking=false,detail=null;
 const initialQuery=new URLSearchParams(location.search);
 const initial=initialQuery.get("lang");if(Object.hasOwn(courses,initial))active=initial;else if(Object.hasOwn(courses,current.lang))active=current.lang;
 const getCourse=()=>courses[active];
@@ -33,7 +35,7 @@ function syncLocation(){
   try{history.replaceState(null,"",url.href);}catch{}
 }
 function saveDraft(){
-  if(!lesson)return;drafts[lesson.id]=$("code").value;
+  if(!lesson||lesson.quiz)return;drafts[lesson.id]=$("code").value;
   $("save-state").textContent=write("drafts",drafts)?"Borrador guardado localmente":"Guardado local no disponible";
 }
 function updateProgress(){
@@ -101,7 +103,9 @@ function select(index,opts={}){
   $("course-name").textContent=c.short;$("breadcrumb").textContent=c.name+(lesson.week?" / Semana "+lesson.week+(lesson.session?" / Sesión "+lesson.session:""):" / Lección "+(getIndex()+1)+" de "+c.lessons.length);
   $("unit-heading").textContent=lesson.unit+(lesson.week?" · Semana "+lesson.week:"");$("lesson-title").textContent=lesson.title;$("course-intro").textContent=(lesson.sessionTitle?lesson.sessionTitle+". ":"")+c.intro;
   $("prev").disabled=getIndex()===0;$("next").disabled=getIndex()===c.lessons.length-1;
-  $("theory").textContent=lesson.theory;$("example-file").textContent=c.file;$("example-code").innerHTML=highlighted(lesson.example||"",active);$("task-preview").textContent=lesson.task;
+  $("theory").textContent=lesson.theory;$("example-file").textContent=c.file;$("example-code").innerHTML=highlighted(exampleFor(lesson)||"",active);$("task-preview").textContent=lesson.task;
+  const card=cardFor(lesson.id);
+  $("warm-question").textContent=card.question;$("warm-reason").textContent=card.reason;$("warm-reveal").open=false;
   $("source").replaceChildren();if(c.source){$("source").append(document.createTextNode(c.source+" "));if(c.sourceUrl){const a=document.createElement("a");a.href=c.sourceUrl;a.target="_blank";a.rel="noopener";a.textContent="Consultar referencia ↗";$("source").append(a);}}
   $("schema-details").hidden=$("schema-practice").hidden=active!=="sql";$("schema-details").open=false;$("schema-practice").open=false;
   const isQuiz=Array.isArray(lesson.quiz), hasTests=Array.isArray(lesson.tests)&&lesson.tests.length>0;
@@ -109,32 +113,22 @@ function select(index,opts={}){
   $("start-practice").textContent=isQuiz?"Empezar evaluación →":"Empezar práctica →";
   $("practice-task").hidden=$("practice-workbench").hidden=$("editor-help").hidden=isQuiz;
   $("quiz-panel").hidden=!isQuiz;
-  for(const id of ["python-reference-learn","python-reference-practice"]){
-    const details=$(id);if(!details)continue;details.hidden=active!=="python"||isQuiz;details.open=false;
-    const host=$(id+"-body");host.replaceChildren();
-    if(!details.hidden && hasTests){
-      const title=document.createElement("h3");title.textContent="Casos de prueba";
-      const note=document.createElement("p");note.textContent="Cada ↵ representa una nueva línea. Comprobar ejecuta los "+lesson.tests.length+" casos y exige que todos coincidan.";
-      host.append(title,makeTable(["Caso","Entrada","Salida esperada"],lesson.tests.map((t,i)=>[i+1,String(t.stdin).replaceAll("\n"," ↵ "),String(t.expected).replaceAll("\n"," ↵ ")])),note);
-    }else if(!details.hidden){
-      if(Object.hasOwn(lesson,"stdin")){
-        const title=document.createElement("h3");title.textContent="Entrada de prueba";
-        const pre=document.createElement("pre");pre.className="reference-output";pre.textContent=lesson.stdin;host.append(title,pre);
-      }
-      const title=document.createElement("h3");title.textContent="Salida esperada";
-      const pre=document.createElement("pre");pre.className="reference-output";pre.textContent=String(lesson.expected);
-      const note=document.createElement("p");note.textContent="Este es el resultado del reto. Usa el editor para obtenerlo sin copiar la solución; la comprobación acepta valores numéricos equivalentes.";
-      host.append(title,pre,note);
-    }
-  }
+  $("review-panel").hidden=isQuiz;
+  closeReview();updateReview();
   $("python-input").hidden=active!=="python"||isQuiz;
   $("python-input").open=Object.hasOwn(lesson,"stdin");
   $("stdin").value=lesson.stdin??"";
   if(isQuiz)mountQuiz();
   $("task").textContent=lesson.task;
+  if(lesson.id==="stata-0-2")$("task").textContent="Los códigos de grupo son 1, 1, 2 y 1. ¿Cuántas observaciones pertenecen al grupo 1?";
+  if(lesson.id==="r-2-3")$("task").textContent="Calcula χ² para la tabla con filas (30, 20) y (20, 30), sin corrección de Yates.";
+  if(lesson.id==="r-2-5")$("task").textContent="Calcula la correlación entre tiempo (1, 2, 3, 4, 5) y producción (10, 20, 30, 40, 50).";
+  const dataNotes={"r-0-1":"Turnos A, B, A, C, A y B.","r-0-2":"Mediciones de 10, 12, 14, 16 y 18.","r-1-5":"Las filas son (0.1, 0.2) y (0.3, 0.4).","r-2-2":"A contiene 12, 14 y 16. B contiene 8, 10 y 12.","r-2-4":"Usa x = (1, 2, 3, 4, 5) e y = (3, 5, 7, 9, 11)."};
+  if(dataNotes[lesson.id])$("task").textContent+=" "+dataNotes[lesson.id];
+  $("task-preview").textContent=$("task").textContent;
   $("instructions").textContent=active==="sql"?"La base de práctica se restaura al ejecutar. Comprobar compara el resultado o el estado de la tabla con el objetivo.":active==="r"?"Completa el código para que la variable numérica resultado contenga tu respuesta. Puedes comprobar el código o responder con el valor calculado.":active==="python"?"Completa el programa e imprime solo el resultado solicitado. Comprobar evalúa la salida real de Python.":"Usa el editor para preparar tu archivo .do. Comprueba el concepto con la respuesta de abajo; no se ejecuta el programa propietario.";
-  $("hint-box").hidden=true;$("hint").textContent="Ver pista";$("solution").textContent="Mostrar solución";
-  $("file-name").textContent=c.file;$("code").value=drafts[lesson.id]??(active==="stata"?lesson.example:lesson.starter);paint();
+  $("hint-box").hidden=true;$("hint").textContent="Ver pista";
+  $("file-name").textContent=c.file;$("code").value=initialCode();paint();
   $("runtime-note").textContent=active==="sql"?"SQLite · base de datos de práctica nueva por ejecución":active==="r"?"webR · ejecución real cuando el motor carga":active==="python"?"Pyodide · ejecución local de Python":"Stata · exporta tu .do para ejecutarlo en una instalación con licencia";
   $("trace").hidden=active!=="python";$("run").hidden=$("check").hidden=active==="stata";
   $("trace-panel").hidden=true;traceFrames=[];resetOutput();hideFeedback();
@@ -189,7 +183,11 @@ $("quiz-panel").addEventListener("submit",event=>{
  }
  const pct=Math.round(100*correct/questions.length),passed=correct/questions.length>=0.7;
  $("quiz-score").textContent=correct+" de "+questions.length+" respuestas correctas ("+pct+" %). "+(passed?"Objetivo alcanzado.":"Repasa las explicaciones y vuelve a intentarlo.");
- $("quiz-submit").disabled=true;$("quiz-retry").hidden=false;if(passed)pass();else showFeedback(false,"Sigue practicando: puedes repetir la evaluación.");
+ $("quiz-submit").disabled=true;$("quiz-retry").hidden=false;const issues=[...$("quiz-questions").children].map((el,i)=>el.classList.contains("quiz-incorrect")?i+1:null).filter(Boolean);
+ if(passed)pass();else showFeedback(false,"Vuelve a intentarlo después de revisar las explicaciones.");
+ if(issues.length)advice("Repasa las preguntas "+issues.join(", ")+". Compara tu opción con la marcada y explica la diferencia antes de repetir.");
+ else advice("Explica por qué descartarías las otras opciones antes de avanzar.");
+ $("feedback").focus({preventScroll:true});$("feedback").scrollIntoView({block:"nearest"});
 });
 $("quiz-retry").addEventListener("click",()=>{mountQuiz();hideFeedback();});
 function paint(){
@@ -205,8 +203,56 @@ function showFeedback(ok,msg){
 }
 function pass(){
  progress[lesson.id]=true;const saved=write("progress",progress);updateProgress();showFeedback(true,"¡Correcto! Lección completada."+(saved?" Tu progreso se guardó en este navegador.":" El progreso no pudo guardarse de forma permanente."));
+ if(!lesson.quiz){advice(({python:"Prueba otro dato y predice la salida antes de ejecutar.",sql:"Explica qué representa una fila del resultado y prueba una variación en el laboratorio.",r:"Cambia una observación y predice cómo variará el resultado.",stata:"Explica en tus palabras cómo interpretarías este resultado."})[active]);goFeedback();}
 }
-function fail(){showFeedback(false,"Aún no coincide con el objetivo. Revisa el resultado, consulta la pista e inténtalo de nuevo.");}
+function unlocked(){return !!progress[lesson.id]||attempts[lesson.id]>0}
+function initialCode(){
+ const saved=drafts[lesson.id];
+ if(saved==null||(!unlocked()&&((active==="stata"&&saved===lesson.example)||(lesson.id==="sql-0-0"&&saved===lesson.starter))))return starterFor(lesson,active);
+ return saved;
+}
+function beforeHint(){
+ if(lesson.choice)return "Identifica si el objetivo es describir los datos, contar filas o contrastar una hipótesis.";
+ if(lesson.id==="stata-0-2")return "Recorre los datos y marca una vez cada aparición del grupo solicitado.";
+ if(lesson.id==="r-2-5")return "Observa en qué dirección cambian las variables y si forman una recta.";
+ return cardFor(lesson.id).reason;
+}
+function closeReview(){
+ $("worked").hidden=true;$("worked").replaceChildren();$("solution").textContent="Ver solución";$("solution").setAttribute("aria-expanded","false");
+}
+function updateReview(){
+ const open=unlocked(),n=attempts[lesson.id]||0;
+ $("solution").disabled=!open;
+ $("attempt-note").textContent=n?n+(n===1?" intento":" intentos"):open?"Ejercicio completado":"Solucionario después del primer intento";
+ $("review-actions").hidden=!open;
+ $("unlock-note").textContent=open?"Puedes revisar el procedimiento o intentarlo de nuevo con tu borrador.":active==="stata"?"Valida una respuesta para ver el procedimiento.":active==="r"?"Comprueba tu código o valida una respuesta para ver el procedimiento.":"Completa el código y pulsa Comprobar para ver el procedimiento.";
+ for(const id of ["python-reference-learn","python-reference-practice"]){
+   const el=$(id),host=$(id+"-body");
+   el.hidden=active!=="python"||!!lesson.quiz||(!lesson.tests&&!Object.hasOwn(lesson,"stdin"));el.open=false;host.replaceChildren();
+   if(el.hidden)continue;
+   const rows=lesson.tests??[lesson];
+   host.append(makeTable(["Caso","Entrada"],rows.map((t,i)=>[i+1,String(t.stdin).replaceAll("\n"," ↵ ")])));
+   const note=document.createElement("p");note.textContent="Cada ↵ indica una nueva línea de entrada.";host.append(note);
+ }
+}
+function recordAttempt(){
+ attempts[lesson.id]=(attempts[lesson.id]||0)+1;write("attempts",attempts);closeReview();updateReview();
+}
+function advice(message){
+ const p=document.createElement("p"),label=document.createElement("strong");label.textContent="Recomendación. ";p.append(label,document.createTextNode(message));$("feedback").append(p);
+}
+function goFeedback(){
+ if(mode==="practice")$("feedback").scrollIntoView({block:"nearest"});
+}
+function fail(d){
+ showFeedback(false,d?.why||"El resultado obtenido difiere del solicitado.");
+ advice(d?.next||lesson.hint);
+ if(d&&!d.engine&&d.next!==lesson.hint&&unlocked()&&lesson.hint){
+   const p=document.createElement("p");p.textContent=lesson.hint;$("feedback").append(p);
+ }
+ goFeedback();
+}
+
 function resetOutput(){
  const out=$("output");out.replaceChildren();const empty=document.createElement("div");empty.className="empty-output";const mark=document.createElement("span");mark.textContent="›_";const p=document.createElement("p");p.textContent=active==="stata"?"Editor de archivos .do. Valida el concepto en el ejercicio inferior.":"Ejecuta tu código para ver los resultados.";empty.append(mark,p);out.append(empty);
  $("status").textContent="Listo";$("status").className="";$("duration").textContent="";
@@ -225,7 +271,7 @@ function appendOutput(kind,data){
 }
 let started=0;
 function setBusy(val){
- busy=val;$("run").textContent=val?"■ Detener":"▶ Ejecutar";$("check").disabled=val;$("trace").disabled=val;$("clean").disabled=val;
+ busy=val;$("answer-form").querySelector("button").disabled=val;$("run").textContent=val?"■ Detener":"▶ Ejecutar";$("check").disabled=val;$("trace").disabled=val;$("clean").disabled=val;
 }
 function stop(message="Ejecución detenida."){
   ++runId;clearTimeout(timer);
@@ -237,9 +283,17 @@ function finish(id,error){
   if(id!==runId||!busy)return;
   clearTimeout(timer);setBusy(false);$("duration").textContent=((performance.now()-started)/1000).toFixed(1)+" s";
   $("status").textContent=error?"Error":"Completado";$("status").className=error?"bad":"good";
-  if(error){appendOutput("error",error);showFeedback(false,"No se pudo finalizar la ejecución. Revisa el mensaje de la consola y la conexión al motor.");}
-  else if(lines===0)appendOutput("info","Ejecución completada sin salida.");
-  if(!error&&grade!==null)(grade?pass:fail)();
+  if(error){
+    appendOutput("error",error);
+    const d=diagnosis(error,active);
+    if(checking&&!d.engine)recordAttempt();
+    fail(d);return;
+  }
+  if(lines===0)appendOutput("info","Ejecución completada sin salida.");
+  if(checking&&grade!==null){
+    recordAttempt();
+    if(grade)pass();else fail(detail);
+  }
 }
 async function runR(id,source,check,expected){
  let shelter,engine;
@@ -255,25 +309,31 @@ async function runR(id,source,check,expected){
   const env=await shelter.evalR("new.env(parent=globalenv())");
   const capture=await shelter.captureR(source,{env});
   if(!valid()){capture.images?.forEach(i=>i.close?.());return;}
-  let rError=false;
-  for(const item of capture.output){const type=item.type;if(type==="stdout")appendOutput("line",item.data);else if(type==="stderr")appendOutput("stderr",item.data);else if(type==="error"){rError=true;appendOutput("error",String(item.data?.message??item.data));}else appendOutput("info",typeof item.data==="string"?item.data:type);}
+  let rError="";
+  for(const item of capture.output){const type=item.type;if(type==="stdout")appendOutput("line",item.data);else if(type==="stderr")appendOutput("stderr",item.data);else if(type==="error"){rError=String(item.data?.message??item.data);appendOutput("error",String(item.data?.message??item.data));}else appendOutput("info",typeof item.data==="string"?item.data:type);}
   for(const img of capture.images??[])appendOutput("plot",img);
-  if(rError)throw new Error("R notificó un error durante la evaluación.");
+  if(rError)throw new Error(rError);
   if(check){
     const result=await shelter.evalR('if (exists("resultado", inherits=FALSE) && is.numeric(resultado) && length(resultado)==1 && is.finite(resultado)) as.numeric(resultado) else NA_real_', {env});
     const js=await result.toJs();const actual=js.values?.[0];
     if(!valid())return;
     grade=typeof actual==="number"&&Number.isFinite(actual)&&Math.abs(actual-expected)<=Math.max(1e-5,Math.abs(expected)*1e-5);
+    if(!grade)detail=responseGuide(lesson,active,typeof actual==="number"?actual:NaN);
     if(typeof actual==="number"&&Number.isFinite(actual))appendOutput("value","resultado = "+actual);
     else appendOutput("info","Define resultado como un único valor numérico finito.");
   }
   finish(id);
- }catch(e){if(valid()){if(!shelter){try{engine?.close();}catch{}rRuntime=null;}finish(id,e?.message??String(e));}}
+ }catch(e){if(valid()){if(!shelter){try{engine?.close();}catch{}rRuntime=null;}finish(id,(!shelter?"No se pudo cargar R. ":"")+(e?.message??String(e)));}}
  finally{if(shelter&&id===runId){try{await shelter.purge();}catch{}}}
 }
 function run({check=false,trace=false}={}){
- if(busy){stop();return;}if(active==="stata")return;
- const source=$("code").value;if(!source.trim()){showFeedback(false,"Escribe código antes de ejecutar.");return;}
+ if(busy){stop();return;}if(active==="stata"||lesson.quiz)return;
+ const source=$("code").value;if(!source.trim()){showFeedback(false,"Escribe código antes de ejecutar.");goFeedback();return;}
+ if(check&&!changed(source,starterFor(lesson,active),exampleFor(lesson),active)){
+   showFeedback(false,"Completa el ejercicio con tu propio código antes de comprobar. Para explorar el ejemplo, pulsa Ejecutar.");
+   $("feedback").scrollIntoView({block:"nearest"});return;
+ }
+ checking=check;detail=null;closeReview();
  saveDraft();hideFeedback();traceFrames=[];$("trace-panel").hidden=true;grade=null;lines=0;$("output").replaceChildren();
  setBusy(true);$("status").textContent="Ejecutando…";$("status").className="";$("duration").textContent="";started=performance.now();const id=++runId;
  timer=setTimeout(()=>stop("Se alcanzó el límite de 120 segundos. Puedes volver a intentarlo."),120000);
@@ -281,13 +341,16 @@ function run({check=false,trace=false}={}){
  if(active==="python"&&check&&Array.isArray(lesson.tests))appendOutput("info","Comprobando "+lesson.tests.length+" casos de prueba…");
  else if(active==="python"&&check&&Object.hasOwn(lesson,"stdin"))appendOutput("info","Entradas de comprobación: "+lesson.stdin.replaceAll("\n",", "));
  try{
-  if(!worker)worker=new Worker(new URL("./lesson-worker.js?v=multi-1",import.meta.url));
+  if(!worker)worker=new Worker(new URL("./lesson-worker.js?v=tutor-1",import.meta.url));
   worker.onmessage=({data:{kind,data}})=>{
     if(id!==runId||!busy)return;
-    if(kind==="done")finish(id);else if(kind==="error")finish(id,data);else if(kind==="grade")grade=data===true;else if(kind==="trace"){traceFrames=data;traceSource=source;traceIndex=0;renderTrace();}else appendOutput(kind,data);
+    if(kind==="done")finish(id);else if(kind==="error")finish(id,data);else if(kind==="detail"){
+      detail=data.error?diagnosis(data.error,active):data;
+      if(data.caseNumber)detail.why="Caso "+data.caseNumber+" · "+detail.why;
+    }else if(kind==="grade")grade=data===true;else if(kind==="trace"){traceFrames=data;traceSource=source;traceIndex=0;renderTrace();}else appendOutput(kind,data);
   };
   worker.onerror=e=>{worker?.terminate();worker=null;finish(id,e.message||"No se pudo cargar el motor. Revisa la conexión.");};
-  worker.postMessage({language:active,code:source,check,trace,setup,solution:lesson.solution,verify:lesson.verify,ordered:lesson.ordered===true,expected:lesson.expected,tests:active==="python"?lesson.tests:undefined,stdin:active==="python"?(check&&Object.hasOwn(lesson,"stdin")?lesson.stdin:$("stdin").value):""});
+  worker.postMessage({strictFormat:lesson.id==="u0149-reto02",language:active,code:source,check,trace,setup,solution:lesson.solution,verify:lesson.verify,ordered:lesson.ordered===true,expected:lesson.expected,tests:active==="python"?lesson.tests:undefined,stdin:active==="python"?(check&&Object.hasOwn(lesson,"stdin")?lesson.stdin:$("stdin").value):""});
  }catch(e){finish(id,e.message);}
 }
 function renderTrace(){
@@ -302,10 +365,15 @@ function renderTrace(){
  if(!Object.keys(frame.variables).length){const tr=tbody.insertRow();const cell=tr.insertCell();cell.colSpan=2;cell.textContent="Todavía no hay variables locales.";}
 }
 function checkAnswer(value){
+ if(busy||lesson.quiz)return;
  if(value==null||!String(value).trim()){showFeedback(false,"Escribe o selecciona una respuesta.");return;}
  let ok;if(typeof lesson.expected==="number"){const actual=Number(String(value).trim().replace(",","."));ok=Number.isFinite(actual)&&Math.abs(actual-lesson.expected)<=Math.max(1e-5,Math.abs(lesson.expected)*1e-5);}
  else ok=String(value).trim().toLowerCase()===String(lesson.expected).trim().toLowerCase();
- (ok?pass:fail)();
+ if(typeof lesson.expected==="number"&&!Number.isFinite(Number(String(value).trim().replace(",",".")))){
+   showFeedback(false,"Escribe un número válido. Usa coma o punto para los decimales.");return;
+ }
+ recordAttempt();
+ if(ok)pass();else fail(responseGuide(lesson,active,String(value).trim().replace(",",".")));
 }
 function download(){
  const url=URL.createObjectURL(new Blob([$("code").value],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=getCourse().file;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -320,12 +388,41 @@ for(const b of modeTabs){
 }
 $("prev").addEventListener("click",()=>select(getIndex()-1));$("next").addEventListener("click",()=>select(getIndex()+1));$("next-completed").addEventListener("click",()=>select(getIndex()+1));
 $("start-practice").addEventListener("click",()=>setMode("practice"));
-$("load-example").addEventListener("click",()=>{if($("code").value===lesson.starter||$("code").value===lesson.example||confirm("¿Reemplazar el borrador del reto por el ejemplo?")){$("code").value=lesson.example;saveDraft();paint();}setMode("practice");});
-$("hint").addEventListener("click",()=>{const box=$("hint-box");const show=box.hidden||box.dataset.type!=="hint";box.hidden=!show;box.dataset.type="hint";box.textContent=lesson.hint;$("hint").textContent=show?"Ocultar pista":"Ver pista";$("solution").textContent="Mostrar solución";});
-$("solution").addEventListener("click",()=>{const box=$("hint-box");const show=box.hidden||box.dataset.type!=="solution";box.hidden=!show;box.dataset.type="solution";box.textContent=(active==="stata"?"Respuesta: "+lesson.expected+"\n\n":"")+lesson.solution;$("solution").textContent=show?"Ocultar solución":"Mostrar solución";$("hint").textContent="Ver pista";});
+$("load-example").addEventListener("click",()=>{
+ const example=exampleFor(lesson);
+ if(!example)return;
+ if($("code").value!==starterFor(lesson,active)&&$("code").value!==example&&!confirm("¿Reemplazar el borrador de este ejercicio por el ejemplo?"))return;
+ $("code").value=example;saveDraft();paint();setMode("practice");hideFeedback();closeReview();$("code").focus();
+});
+$("hint").addEventListener("click",()=>{
+ const box=$("hint-box");box.hidden=!box.hidden;
+ box.textContent=unlocked()?lesson.hint:beforeHint();
+ $("hint").textContent=box.hidden?"Ver pista":"Ocultar pista";
+});
+$("solution").addEventListener("click",()=>{
+ if(!unlocked()||lesson.quiz)return;
+ if(!$("worked").hidden){closeReview();return;}
+ const host=$("worked");host.replaceChildren();host.hidden=false;
+ $("solution").textContent="Ocultar solución";$("solution").setAttribute("aria-expanded","true");
+ const explanation=document.createElement("p");explanation.textContent=lesson.hint;host.append(explanation);
+ const code=document.createElement("pre");code.className="sample-code";code.innerHTML=highlighted(lesson.solution,active);host.append(code);
+ if(lesson.expected!=null&&!lesson.tests){
+   const result=document.createElement("pre");result.className="reference-output";result.textContent=(active==="python"?"Salida esperada":"Respuesta")+"\n"+lesson.expected;host.append(result);
+ }
+ if(lesson.tests)host.append(makeTable(["Caso","Entrada","Salida esperada"],lesson.tests.map((t,i)=>[i+1,t.stdin.replaceAll("\n"," ↵ "),String(t.expected).replaceAll("\n"," ↵ ")])));
+ const tip=document.createElement("p");tip.textContent="Compara esta solución con tu intento. Identifica el primer paso diferente y vuelve a resolverlo sin mirar.";host.append(tip);
+ host.scrollIntoView({block:"nearest"});
+});
+$("retry").addEventListener("click",()=>{
+ closeReview();hideFeedback();$("hint-box").hidden=true;$("hint").textContent="Ver pista";
+ if(lesson.choice){for(const input of $("choice-list").querySelectorAll("input"))input.checked=false;$("choice-list").querySelector("input").focus();}
+ else if(active==="stata"||active==="r"&&$("answer-input").value){$("answer-input").select();$("answer-input").focus();}
+ else $("code").focus();
+});
+$("review-theory").addEventListener("click",()=>{closeReview();setMode("learn");$("mode-learn").focus();$("mode-learn").scrollIntoView({block:"start"});});
 $("code").addEventListener("input",()=>{paint();saveDraft();});$("code").addEventListener("scroll",paint);$("code").addEventListener("keyup",paint);$("code").addEventListener("click",paint);
 $("code").addEventListener("keydown",e=>{if(e.key==="Tab"&&!e.shiftKey){e.preventDefault();const c=$("code");c.setRangeText("    ",c.selectionStart,c.selectionEnd,"end");paint();saveDraft();}else if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();run();}});
-$("reset-code").addEventListener("click",()=>{if(confirm("¿Restaurar el código inicial de esta lección?")){$("code").value=active==="stata"?lesson.example:lesson.starter;paint();saveDraft();}});
+$("reset-code").addEventListener("click",()=>{if(confirm("¿Restaurar el código inicial de esta lección?")){$("code").value=starterFor(lesson,active);paint();saveDraft();}});
 $("copy-code").addEventListener("click",()=>copy($("code").value,$("copy-code")));
 $("download-code").addEventListener("click",download);
 $("sim-copy").addEventListener("click",()=>copy($("sim-code").textContent,$("sim-copy")));
@@ -339,7 +436,7 @@ document.addEventListener("keydown",event=>{
   if(event.key==="Escape"&&$("sidebar").classList.contains("open"))setDrawer(false,true);
 });
 window.matchMedia("(max-width:900px)").addEventListener("change",event=>{if(!event.matches)setDrawer(false);});
-$("clear-progress").addEventListener("click",()=>{if(confirm("¿Eliminar solo el progreso de "+getCourse().name+"? Conservaremos los borradores.")){for(const l of getCourse().lessons)delete progress[l.id];write("progress",progress);updateProgress();hideFeedback();}});
+$("clear-progress").addEventListener("click",()=>{if(confirm("¿Eliminar solo el progreso de "+getCourse().name+"? Conservaremos los borradores.")){for(const l of getCourse().lessons){delete progress[l.id];delete attempts[l.id];}write("attempts",attempts);write("progress",progress);closeReview();updateReview();updateProgress();hideFeedback();}});
 initStudyUI();
 switchCourse(active);
 const initialLesson=initialQuery.get("lesson");

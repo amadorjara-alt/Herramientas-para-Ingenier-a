@@ -1,5 +1,5 @@
 import {courses} from "./courses.js?v=c8912-1";
-import {initStudyUI,makeCurriculumFilter} from "./study-ui.js?v=comfort-1";
+import {initStudyUI,makeCurriculumFilter} from "./study-ui.js?v=tutor-1";
 import {highlighted} from "./code-highlight.js?v=comfort-1";
 const $ = id => document.getElementById(id);
 const languages = {
@@ -20,7 +20,7 @@ const languages = {
     ]
   },
   r: {
-    title: "R Studio", description: "Explora datos, crea gráficos y aplica modelos estadísticos con R.", file: "analisis.R", icon: "R", css: "r", engine: "webR", note: "R · motor webR (no es el IDE RStudio)", docs: "https://cran.r-project.org/manuals.html",
+    title: "RStudio", description: "Explora datos, crea gráficos y aplica modelos estadísticos con R.", file: "analisis.R", icon: "R", css: "r", engine: "webR", note: "R · motor webR (no es el IDE RStudio)", docs: "https://cran.r-project.org/manuals.html",
     examples: [
       ["Análisis de mediciones", "# Análisis estadístico de mediciones\nmediciones <- c(12.4, 12.8, 12.6, 13.1, 12.5)\n\ncat('Media:', mean(mediciones), '\\n')\ncat('Desviación:', sd(mediciones), '\\n')\nprint(summary(mediciones))\n\nbarplot(mediciones, col = '#7796e7',\n        main = 'Mediciones', ylab = 'Valor')\n"],
       ["Regresión lineal", "x <- c(1, 2, 3, 4, 5)\ny <- c(2.1, 3.8, 6.2, 7.9, 10.1)\nmodelo <- lm(y ~ x)\n\nprint(summary(modelo))\nplot(x, y, pch = 19, col = 'steelblue')\nabline(modelo, col = 'orange', lwd = 2)\n"],
@@ -100,8 +100,9 @@ function switchLanguage(lang, focus = false) {
   $("engine").textContent = config.engine + (lang === "stata" ? " · Sin motor" : " · Navegador");
   $("engine").closest(".engine").classList.toggle("offline", lang === "stata");
   $("file-name").textContent = $("side-file").textContent = config.file;
-  $("file-icon").className = "lang-icon " + config.css;
-  $("file-icon").textContent = config.icon;
+  const logo=document.querySelector('#tab-'+lang+' img');
+  $("file-icon").className=logo.className;
+  $("file-icon").src=logo.src;
   $("runtime-note").textContent = config.note;
   $("docs").href = config.docs;
   $("heading").textContent=config.title+" · "+courses[lang].short;

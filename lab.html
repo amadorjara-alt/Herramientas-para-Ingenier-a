@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10141e">
+<meta name="theme-color" content="#0c192d">
 <title>Herramientas para Ingeniería — Studio</title>
 <script>
 try{
   const p=JSON.parse(localStorage.getItem("ingenieria.study.preferences.v1")||"{}");
-  document.documentElement.dataset.theme=p.theme==="dark"||(p.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";
+  document.documentElement.dataset.theme=!p.navy||p.theme==="dark"||(p.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";
   if([14,16,18,20].includes(p.reading))document.documentElement.style.setProperty("--reading-size",p.reading+"px");
   if([12,14,16,18,20].includes(p.code))document.documentElement.style.setProperty("--code-size",p.code+"px");
 }catch{}
 </script>
-<link rel="stylesheet" href="./studio.css?v=comfort-1">
+<link rel="stylesheet" href="./studio.css?v=tutor-1">
 </head>
 <body class="lab-page">
 <a class="skip-link" href="#workspace">Ir al laboratorio</a>
@@ -21,10 +21,10 @@ try{
 <header class="topbar">
   <a class="brand" href="./" aria-label="Volver a Ingeniería Studio"><span class="brand-mark" aria-hidden="true">∑</span><span>Ingeniería<span class="brand-accent">.</span><small>STUDIO</small></span></a>
   <nav class="tabs course-tabs" role="tablist" aria-label="Lenguajes">
-    <button role="tab" id="tab-python" aria-controls="workspace" aria-selected="true" data-lang="python"><span class="lang-icon py">Py</span> Python</button>
-    <button role="tab" id="tab-sql" aria-controls="workspace" aria-selected="false" tabindex="-1" data-lang="sql"><span class="lang-icon sql">▤</span> SQL</button>
-    <button role="tab" id="tab-r" aria-controls="workspace" aria-selected="false" tabindex="-1" data-lang="r"><span class="lang-icon r">R</span> R Studio</button>
-    <button role="tab" id="tab-stata" aria-controls="workspace" aria-selected="false" tabindex="-1" data-lang="stata"><span class="lang-icon stata">St</span> Stata</button>
+    <button role="tab" id="tab-python" aria-controls="workspace" aria-selected="true" data-lang="python" title="Python"><img class="software-logo python" src="./assets/python.svg" alt="">Python</button>
+    <button role="tab" id="tab-sql" aria-controls="workspace" aria-selected="false" tabindex="-1" data-lang="sql" title="SQL · SQLite"><img class="software-logo sqlite" src="./assets/sqlite.svg" alt="">SQL</button>
+    <button role="tab" id="tab-r" aria-controls="workspace" aria-selected="false" tabindex="-1" data-lang="r" title="RStudio"><img class="software-logo rstudio" src="./assets/rstudio.svg" alt="">RStudio</button>
+    <button role="tab" id="tab-stata" aria-controls="workspace" aria-selected="false" tabindex="-1" data-lang="stata" title="Stata"><img class="software-logo stata" src="./assets/stata.svg" alt=""><span class="sr-only">Stata</span></button>
   </nav>
   <div class="top-actions"><a class="repo-link top-action" href="./" title="Volver al curso" aria-label="Volver al curso"><span class="top-action-symbol" aria-hidden="true">←</span><span class="action-label">Curso</span></a>
     <button id="focus-toggle" class="top-action" type="button" aria-pressed="false" aria-label="Modo concentración" title="Modo concentración (Esc para salir)"><span aria-hidden="true" class="top-action-symbol">⛶</span><span class="action-label" data-focus-text>Concentración</span></button>
@@ -33,7 +33,7 @@ try{
       <div class="settings-panel">
         <h2>Ajustes de estudio</h2><p>Se aplican a todos tus cursos y laboratorios.</p>
         <div class="settings-field"><span class="settings-label" id="theme-label">Apariencia</span><div class="theme-options" role="group" aria-labelledby="theme-label">
-          <button type="button" data-theme-choice="light" aria-pressed="false">Claro</button><button type="button" data-theme-choice="dark" aria-pressed="false">Oscuro</button><button type="button" data-theme-choice="system" aria-pressed="true">Sistema</button>
+          <button type="button" data-theme-choice="light" aria-pressed="false">Claro</button><button type="button" data-theme-choice="dark" aria-pressed="false">Azul oscuro</button><button type="button" data-theme-choice="system" aria-pressed="true">Sistema</button>
         </div></div>
         <div class="settings-field"><span class="settings-label" id="reading-label">Tamaño de lectura</span><div class="size-row" role="group" aria-labelledby="reading-label"><button type="button" data-size-key="reading" data-step="-1" aria-label="Reducir tamaño de lectura">−</button><output data-size-value="reading" aria-live="polite">16 px</output><button type="button" data-size-key="reading" data-step="1" aria-label="Aumentar tamaño de lectura">+</button></div></div>
         <div class="settings-field"><span class="settings-label" id="code-size-label">Tamaño del código</span><div class="size-row" role="group" aria-labelledby="code-size-label"><button type="button" data-size-key="code" data-step="-1" aria-label="Reducir tamaño del código">−</button><output data-size-value="code" aria-live="polite">14 px</output><button type="button" data-size-key="code" data-step="1" aria-label="Aumentar tamaño del código">+</button></div></div>
@@ -47,7 +47,7 @@ try{
   <div class="work-grid">
     <aside class="sidebar panel">
       <div class="pane-title">EXPLORADOR</div>
-      <div class="file-label"><span id="file-icon" class="lang-icon py">Py</span><span id="side-file">main.py</span><span class="file-live"></span></div>
+      <div class="file-label"><img id="file-icon" class="software-logo python" src="./assets/python.svg" alt=""><span id="side-file">main.py</span><span class="file-live"></span></div>
       <div class="pane-title examples-title">TEMARIO Y EJEMPLOS</div>
       <div class="search-tools"><label class="sr-only" for="lesson-search">Buscar lección o ejemplo</label><div class="search-field"><span class="search-icon" aria-hidden="true">⌕</span><input id="lesson-search" type="text" inputmode="search" autocomplete="off" placeholder="Buscar lección o ejemplo"><button class="search-clear" type="button" id="clear-search" aria-label="Limpiar búsqueda" hidden>×</button></div><div class="search-meta"><span class="search-count" id="search-status" aria-live="polite"></span></div></div>
       <div id="examples" class="examples"></div>
@@ -72,7 +72,7 @@ try{
   <footer><span>Herramientas para Ingeniería</span><span id="save-status" role="status">Borrador local</span></footer>
 </main>
 </div>
-<script type="module" src="./app.js?v=comfort-1"></script>
+<script type="module" src="./app.js?v=tutor-1"></script>
 </body>
 </html>
 

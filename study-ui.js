@@ -1,10 +1,11 @@
 // Shared, local-only study preferences and curriculum search.
 const PREFS_KEY="ingenieria.study.preferences.v1";
-const defaults={theme:"system",reading:16,code:14};
+const defaults={theme:"dark",reading:16,code:14};
 const allowed={theme:["system","light","dark"],reading:[14,16,18,20],code:[12,14,16,18,20]};
 const getPrefs=()=>{
   try {
     const raw=JSON.parse(localStorage.getItem(PREFS_KEY)||"{}");
+    if(!raw.navy)raw.theme="dark";
     return Object.fromEntries(Object.entries(defaults).map(([key,value])=>[key,allowed[key].includes(raw[key])?raw[key]:value]));
   }catch{return {...defaults};}
 };
@@ -26,8 +27,8 @@ function apply(){
       button.disabled=allowed[key].indexOf(prefs[key])+Number(button.dataset.step)<0||allowed[key].indexOf(prefs[key])+Number(button.dataset.step)>=allowed[key].length;
     }
   }
-  try{localStorage.setItem(PREFS_KEY,JSON.stringify(prefs));}catch{}
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content",root.dataset.theme==="dark"?"#152326":"#ffffff");
+  try{localStorage.setItem(PREFS_KEY,JSON.stringify({...prefs,navy:true}));}catch{}
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content",root.dataset.theme==="dark"?"#0c192d":"#ffffff");
 }
 export function initStudyUI(){
   const focusButton=document.getElementById("focus-toggle"),settings=document.getElementById("study-settings");

@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#172335">
+<meta name="theme-color" content="#0c192d">
 <title>Ingeniería Studio · Aprende y practica</title>
 <script>
 try{
   const p=JSON.parse(localStorage.getItem("ingenieria.study.preferences.v1")||"{}");
-  document.documentElement.dataset.theme=p.theme==="dark"||(p.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";
+  document.documentElement.dataset.theme=!p.navy||p.theme==="dark"||(p.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";
   if([14,16,18,20].includes(p.reading))document.documentElement.style.setProperty("--reading-size",p.reading+"px");
   if([12,14,16,18,20].includes(p.code))document.documentElement.style.setProperty("--code-size",p.code+"px");
 }catch{}
 </script>
-<link rel="stylesheet" href="./studio.css?v=comfort-1">
+<link rel="stylesheet" href="./studio.css?v=tutor-1">
 </head>
 <body class="academy-page">
 <a class="skip-link" href="#main">Ir al contenido de la lección</a>
@@ -21,10 +21,10 @@ try{
 <header class="topbar">
   <a href="./" class="brand" aria-label="Ingeniería Studio"><span class="brandmark" aria-hidden="true">∑</span><span>Ingeniería<span class="accent">.</span><small>STUDIO</small></span></a>
   <nav id="tabs" class="course-tabs" role="tablist" aria-label="Cursos">
-    <button data-lang="python" role="tab"><span class="tab-symbol python">Py</span>Python</button>
-    <button data-lang="sql" role="tab"><span class="tab-symbol sql">▤</span>SQL</button>
-    <button data-lang="r" role="tab"><span class="tab-symbol r">R</span>R Studio</button>
-    <button data-lang="stata" role="tab"><span class="tab-symbol stata">St</span>Stata</button>
+    <button role="tab" id="tab-python" aria-controls="main" aria-selected="true" data-lang="python" title="Python"><img class="software-logo python" src="./assets/python.svg" alt="">Python</button>
+    <button role="tab" id="tab-sql" aria-controls="main" aria-selected="false" tabindex="-1" data-lang="sql" title="SQL · SQLite"><img class="software-logo sqlite" src="./assets/sqlite.svg" alt="">SQL</button>
+    <button role="tab" id="tab-r" aria-controls="main" aria-selected="false" tabindex="-1" data-lang="r" title="RStudio"><img class="software-logo rstudio" src="./assets/rstudio.svg" alt="">RStudio</button>
+    <button role="tab" id="tab-stata" aria-controls="main" aria-selected="false" tabindex="-1" data-lang="stata" title="Stata"><img class="software-logo stata" src="./assets/stata.svg" alt=""><span class="sr-only">Stata</span></button>
   </nav>
   <div class="top-actions">
     <a class="top-action lab-link" id="free-lab" href="./lab.html" aria-label="Laboratorio libre" title="Laboratorio libre"><span class="top-action-symbol" aria-hidden="true">›_</span><span class="action-label">Laboratorio</span></a>
@@ -34,7 +34,7 @@ try{
       <div class="settings-panel">
         <h2>Ajustes de estudio</h2><p>Se aplican a todos tus cursos y laboratorios.</p>
         <div class="settings-field"><span class="settings-label" id="theme-label">Apariencia</span><div class="theme-options" role="group" aria-labelledby="theme-label">
-          <button type="button" data-theme-choice="light" aria-pressed="false">Claro</button><button type="button" data-theme-choice="dark" aria-pressed="false">Oscuro</button><button type="button" data-theme-choice="system" aria-pressed="true">Sistema</button>
+          <button type="button" data-theme-choice="light" aria-pressed="false">Claro</button><button type="button" data-theme-choice="dark" aria-pressed="false">Azul oscuro</button><button type="button" data-theme-choice="system" aria-pressed="true">Sistema</button>
         </div></div>
         <div class="settings-field"><span class="settings-label" id="reading-label">Tamaño de lectura</span><div class="size-row" role="group" aria-labelledby="reading-label"><button type="button" data-size-key="reading" data-step="-1" aria-label="Reducir tamaño de lectura">−</button><output data-size-value="reading" aria-live="polite">16 px</output><button type="button" data-size-key="reading" data-step="1" aria-label="Aumentar tamaño de lectura">+</button></div></div>
         <div class="settings-field"><span class="settings-label" id="code-size-label">Tamaño del código</span><div class="size-row" role="group" aria-labelledby="code-size-label"><button type="button" data-size-key="code" data-step="-1" aria-label="Reducir tamaño del código">−</button><output data-size-value="code" aria-live="polite">14 px</output><button type="button" data-size-key="code" data-step="1" aria-label="Aumentar tamaño del código">+</button></div></div>
@@ -69,18 +69,19 @@ try{
     <button data-mode="sim" role="tab" id="sim-tab" aria-controls="sim-panel">Simulador</button>
   </div>
   <section id="learn-panel" role="tabpanel" aria-labelledby="mode-learn" class="content-panel">
-    <div class="card theory"><h2>Conceptos clave</h2><p id="theory"></p><div class="callout" id="example-callout"><span class="callout-icon">i</span><div><strong>Ejemplo resuelto</strong><p>Explora el código, ejecútalo y modifica los valores para comprender el resultado.</p></div></div>
-    <div class="sample-head" id="example-header"><span id="example-file">analisis.R</span><button id="load-example" class="mini-btn">Probar ejemplo ↗</button></div><pre id="example-code" class="sample-code"></pre></div>
-    <div class="start-card"><div><h2>Tu turno</h2><p id="task-preview"></p></div><button id="start-practice" class="primary">Empezar práctica →</button></div>
+    <div class="card theory"><h2>Conceptos clave</h2><p id="theory"></p><section class="warmup"><h3>Familiarízate con el concepto</h3><p id="warm-question"></p><details id="warm-reveal"><summary>Ver explicación del ejemplo</summary><p id="warm-reason"></p></details></section>
+    <h3 id="example-callout">Ejemplo en código</h3>
+    <div class="sample-head" id="example-header"><span id="example-file">analisis.R</span><button id="load-example" class="mini-btn">Llevar al editor ↗</button></div><pre id="example-code" class="sample-code"></pre></div>
+    <div class="start-card"><div><h2>Ahora practica</h2><p id="task-preview"></p></div><button id="start-practice" class="primary">Empezar práctica →</button></div>
     <details class="schema card" id="schema-details" hidden><summary>Explorar la base de datos de práctica</summary><div id="schema-learn"></div></details>
-    <details class="schema card" id="python-reference-learn" hidden><summary>Explorar datos y resultado esperado</summary><div class="python-reference" id="python-reference-learn-body"></div></details>
+    <details class="schema card" id="python-reference-learn" hidden><summary>Explorar datos de prueba</summary><div class="python-reference" id="python-reference-learn-body"></div></details>
     <p class="source" id="source"></p>
   </section>
   <section id="practice-panel" role="tabpanel" aria-labelledby="mode-practice" class="content-panel" hidden>
-    <div class="card task-card" id="practice-task"><div class="task-top"><span class="task-tag">RETO DE PRÁCTICA</span><span id="completion" class="completion"></span></div><h2 id="task"></h2><p id="instructions"></p><div class="task-buttons"><button class="outline" id="hint">Ver pista</button><button class="plain" id="solution">Mostrar solución</button></div><div id="hint-box" class="hint-box" hidden></div></div>
+    <div class="card task-card" id="practice-task"><div class="task-top"><span class="task-tag">EJERCICIO PROPUESTO</span><span id="completion" class="completion"></span></div><h2 id="task"></h2><p id="instructions"></p><div class="task-buttons"><button class="outline" id="hint">Ver pista</button><span class="attempt-note" id="attempt-note"></span></div><div id="hint-box" class="hint-box" hidden></div></div>
     <details class="schema card" id="schema-practice" hidden><summary>Tablas y datos disponibles</summary><div id="schema-tables"></div></details>
     <form id="quiz-panel" class="card quiz-card" hidden><h2>Evaluación de práctica</h2><p id="quiz-desc"></p><div id="quiz-questions"></div><div class="quiz-actions"><button class="primary" type="submit" id="quiz-submit">Corregir evaluación</button><button type="button" class="outline" id="quiz-retry" hidden>Volver a intentar</button></div><p id="quiz-score" role="status" aria-live="polite"></p></form>
-    <details class="schema card" id="python-reference-practice" hidden><summary>Datos y resultado esperado</summary><div class="python-reference" id="python-reference-practice-body"></div></details>
+    <details class="schema card" id="python-reference-practice" hidden><summary>Datos de prueba</summary><div class="python-reference" id="python-reference-practice-body"></div></details>
     <details class="card python-input" id="python-input" hidden><summary>Entrada de datos para input()</summary><p>Escribe una entrada por línea antes de ejecutar el programa. Al comprobar un reto con entrada, se usan los datos de prueba indicados.</p><textarea id="stdin" aria-label="Entradas para Python, una por línea" spellcheck="false" placeholder="Ejemplo: 7"></textarea></details>
     <div class="workbench" id="practice-workbench">
       <section class="editor-card" aria-label="Editor de código"><div class="work-head"><span><span class="file-dot"></span> <strong id="file-name"></strong></span><div><button class="small-btn" id="reset-code">Restaurar</button><button class="small-btn" id="copy-code">Copiar</button><button class="small-btn" id="download-code">Descargar ↓</button></div></div><div class="editor-main"><pre id="gutter" class="gutter" aria-hidden="true"></pre><div class="code-wrap"><pre id="highlight" aria-hidden="true"></pre><textarea id="code" aria-label="Editor de código" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-describedby="editor-help"></textarea></div></div><div class="editor-footer"><span id="line-pos">Línea 1</span><button class="small-btn" id="trace" hidden>▶ Paso a paso</button><button class="run-btn" id="run">▶ Ejecutar</button><button class="run-btn check-btn" id="check">✓ Comprobar</button></div></section>
@@ -89,7 +90,12 @@ try{
     <p class="editor-help" id="editor-help">Editor: Tab para sangría · Mayús + Tab para salir · Ctrl + Enter para ejecutar.</p>
     <div class="card" id="trace-panel" hidden><div class="trace-heading"><h2>Ejecución paso a paso</h2><span id="step-count"></span></div><div id="trace-line"></div><table class="data-table" id="variables"><thead><tr><th>Variable</th><th>Valor</th></tr></thead><tbody></tbody></table><div class="trace-buttons"><button class="outline" id="trace-prev">← Atrás</button><input type="range" id="trace-slider" min="0" max="0" value="0" aria-label="Paso de ejecución"><button class="outline" id="trace-next">Siguiente →</button></div></div>
     <form id="answer-form" class="card answer" hidden><h2>Comprueba tu respuesta</h2><p id="answer-help"></p><div id="choice-list"></div><div class="answer-controls"><input id="answer-input" aria-label="Tu respuesta" placeholder="Escribe tu respuesta" autocomplete="off"><button class="primary" type="submit">Validar respuesta</button></div></form>
-    <div id="feedback" class="feedback" role="status" hidden></div>
+    <div id="feedback" class="feedback" role="status" tabindex="-1" hidden></div>
+    <section class="card review-panel" id="review-panel">
+      <div class="review-top"><div><h2>Solucionario</h2><p id="unlock-note"></p></div><button class="outline" id="solution" aria-expanded="false" aria-controls="worked" disabled>Ver solución</button></div>
+      <div id="worked" hidden></div>
+      <div class="review-actions" id="review-actions" hidden><button class="primary" id="retry">Volver a intentar</button><button class="outline" id="review-theory">Repasar teoría</button></div>
+    </section>
     <button id="next-completed" class="primary" hidden>Continuar a la siguiente lección →</button>
   </section>
   <section id="sim-panel" role="tabpanel" aria-labelledby="sim-tab" class="content-panel" hidden><div class="card sim-card"><div class="task-tag">LABORATORIO INTERACTIVO</div><h2 id="sim-title"></h2><p id="sim-desc"></p><div id="sim-controls"></div><div class="chart-area"><canvas id="sim-chart" width="800" height="280" aria-label="Gráfico estadístico"></canvas></div><div id="sim-stats" class="sim-stats"></div><div class="sample-head"><span id="sim-file">Código equivalente en R</span><button id="sim-copy" class="mini-btn">Copiar</button></div><pre class="sample-code" id="sim-code"></pre><p class="muted">Los gráficos de este simulador se calculan en el navegador y no requieren iniciar webR.</p></div></section>
@@ -97,7 +103,7 @@ try{
 </main>
 </div>
 </div>
-<script type="module" src="./academy.js?v=comfort-1"></script>
+<script type="module" src="./academy.js?v=tutor-1"></script>
 </body>
 </html>
 

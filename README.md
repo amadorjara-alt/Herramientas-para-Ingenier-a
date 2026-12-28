@@ -25,3 +25,8 @@ Abre http://localhost:8000. No necesita compilación ni servidor de aplicaciones
 ## GitHub Pages
 Publicación estática desde la carpeta raíz de main.
 
+
+## Estudio guiado
+Cada lección incluye una pregunta de familiarización con una explicación desplegable. En Práctica, la comprobación de código propio o una respuesta válida habilita el solucionario de ese ejercicio. Ejecutar, enviar la plantilla sin cambios o copiar el ejemplo sin modificarlo no habilita la solución. En los cuestionarios se muestran las explicaciones tras enviar las respuestas. Los intentos se guardan localmente junto al progreso. El bloqueo es didáctico, ya que el sitio estático entrega el código al navegador.
+
+El tema inicial es azul oscuro. Los iconos de Python, SQLite, RStudio y Stata provienen de [Devicon](https://github.com/devicons/devicon) y se sirven desde assets con su [licencia MIT](assets/devicon-LICENSE.txt).

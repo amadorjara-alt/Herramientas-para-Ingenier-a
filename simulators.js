@@ -1,8 +1,11 @@
+const chartColor=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+let repaint;
+new MutationObserver(()=>repaint?.()).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 const configs={
- normal:{title:"Distribución normal",desc:"Modifica μ, σ y el umbral x. El área sombreada representa P(X ≤ x).",controls:[["mu","Media μ",20,80,50,1],["sd","Desviación σ",2,25,10,1],["x","Valor x",0,100,60,1]]},
+ normal:{title:"Distribución normal",desc:"Modifica μ, σ y el umbral x. El área sombreada representa P(X ≤ x).",controls:[["mu","Media μ",20,80,50,1],["sd","Desviación σ",2,25,10,1],["x","Valor x",0,100,55,1]]},
  binomial:{title:"Distribución binomial",desc:"Cambia la cantidad de ensayos, la probabilidad de éxito y el número de éxitos que quieres observar.",controls:[["n","Ensayos n",1,30,10,1],["p","Probabilidad p",0,1,.3,.01],["k","Éxitos k",0,30,3,1]]},
  data:{title:"Centro, dispersión y datos atípicos",desc:"Modifica la última medición. Observa cómo un valor extremo afecta la media, la mediana y la desviación muestral.",controls:[["x","Última medición",0,60,20,1]]},
- bayes:{title:"Teorema de Bayes",desc:"Cambia la frecuencia de una falla y la calidad del detector. Observa la probabilidad de falla dada una alarma.",controls:[["p","P(falla)",.01,.5,.05,.01],["s","Sensibilidad",.1,1,.8,.01],["f","Falso positivo",.01,.5,.1,.01]]},
+ bayes:{title:"Teorema de Bayes",desc:"Cambia la frecuencia de una falla y la calidad del detector. Observa la probabilidad de falla dada una alarma.",controls:[["p","P(falla)",.01,.5,.03,.01],["s","Sensibilidad",.1,1,.8,.01],["f","Falso positivo",.01,.5,.1,.01]]},
  joint:{title:"Probabilidades conjuntas",desc:"Construye una distribución conjunta a partir de la proporción de A y las probabilidades de B en cada grupo.",controls:[["a","P(A)",.05,.95,.5,.05],["b1","P(B | A)",0,1,.6,.05],["b0","P(B | no A)",0,1,.4,.05]]},
  clt:{title:"Teorema del límite central",desc:"Simula 1 500 medias de muestras de una distribución exponencial con media 1. Aumenta n para reducir la dispersión.",controls:[["n","Tamaño muestral",1,100,15,1]]},
  regression:{title:"Modelo de regresión lineal",desc:"Ajusta el patrón de pendiente y ruido. La recta estimada usa mínimos cuadrados sobre datos ficticios.",controls:[["slope","Pendiente real",-3,5,2,.1],["noise","Ruido",0,6,2,.2]]}
@@ -23,30 +26,30 @@ function baseChart(ctx, ymin,ymax,xmin,xmax,{xlabel="",ylabel=""}={}){
  if(ymin===ymax)ymax=ymin+1;
  if(xmin===xmax)xmax=xmin+1;
  const x=v=>L+(v-xmin)/(xmax-xmin)*(R-L),y=v=>B-(v-ymin)/(ymax-ymin)*(B-T);
- ctx.clearRect(0,0,W,H);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
- ctx.font="11px system-ui";ctx.strokeStyle="#e5eaf0";ctx.fillStyle="#64748b";ctx.lineWidth=1;
+ ctx.clearRect(0,0,W,H);ctx.fillStyle=chartColor("--surface-soft");ctx.fillRect(0,0,W,H);
+ ctx.font="11px system-ui";ctx.strokeStyle=chartColor("--border");ctx.fillStyle=chartColor("--muted");ctx.lineWidth=1;
  for(let i=0;i<=4;i++){const v=ymin+(ymax-ymin)*i/4,yy=y(v);ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(R,yy);ctx.stroke();ctx.textAlign="right";ctx.fillText(fmt(v,2),L-8,yy+4);}
  for(let i=0;i<=5;i++){const v=xmin+(xmax-xmin)*i/5,xx=x(v);ctx.textAlign="center";ctx.fillText(fmt(v,2),xx,B+17);}
- ctx.strokeStyle="#aebdce";ctx.beginPath();ctx.moveTo(L,T);ctx.lineTo(L,B);ctx.lineTo(R,B);ctx.stroke();
- ctx.fillStyle="#53687f";ctx.textAlign="center";ctx.fillText(xlabel,(L+R)/2,H-9);ctx.save();ctx.translate(12,(T+B)/2);ctx.rotate(-Math.PI/2);ctx.fillText(ylabel,0,0);ctx.restore();
+ ctx.strokeStyle=chartColor("--border-strong");ctx.beginPath();ctx.moveTo(L,T);ctx.lineTo(L,B);ctx.lineTo(R,B);ctx.stroke();
+ ctx.fillStyle=chartColor("--text");ctx.textAlign="center";ctx.fillText(xlabel,(L+R)/2,H-9);ctx.save();ctx.translate(12,(T+B)/2);ctx.rotate(-Math.PI/2);ctx.fillText(ylabel,0,0);ctx.restore();
  return{x,y,L,T,R,B};
 }
 function bars(ctx,values,labels,mark=-1,ylabel="Valor"){
  const max=Math.max(0.01,...values)*1.18, min=Math.min(0,...values)*1.1;
  const {x,y,B}=baseChart(ctx,min,max,-.5,values.length-.5,{ylabel});
  // replace numeric x ticks with category labels
- ctx.fillStyle="white";ctx.fillRect(35,B+2,ctx.canvas.width-35,30);ctx.font="11px system-ui";ctx.textAlign="center";
+ ctx.fillStyle=chartColor("--surface-soft");ctx.fillRect(35,B+2,ctx.canvas.width-35,30);ctx.font="11px system-ui";ctx.textAlign="center";
  const w=(ctx.canvas.width-80)/values.length*.72;
- values.forEach((v,i)=>{ctx.fillStyle=i===mark?"#dd8a39":"#4d9a93";const yy=y(v),zero=y(0);ctx.fillRect(x(i)-w/2,Math.min(yy,zero),w,Math.max(1,Math.abs(yy-zero)));ctx.fillStyle="#53687f";if(values.length<13||i%Math.ceil(values.length/10)===0)ctx.fillText(labels[i],x(i),B+18);});
+ values.forEach((v,i)=>{ctx.fillStyle=i===mark?"#dd8a39":chartColor("--accent");const yy=y(v),zero=y(0);ctx.fillRect(x(i)-w/2,Math.min(yy,zero),w,Math.max(1,Math.abs(yy-zero)));ctx.fillStyle=chartColor("--text");if(values.length<13||i%Math.ceil(values.length/10)===0)ctx.fillText(labels[i],x(i),B+18);});
 }
-function line(ctx,points,scale,color="#167b69",width=2.8){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(scale.x(x),scale.y(y)):ctx.moveTo(scale.x(x),scale.y(y)));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
+function line(ctx,points,scale,color=chartColor("--accent"),width=2.8){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(scale.x(x),scale.y(y)):ctx.moveTo(scale.x(x),scale.y(y)));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
 function render(kind,p,ctx){
   if(kind==="normal"){
     const {mu,sd,x}=p, z=(x-mu)/sd, f=t=>Math.exp(-.5*((t-mu)/sd)**2)/(sd*Math.sqrt(2*Math.PI));
     const min=Math.min(mu-4*sd,x-1),max=Math.max(mu+4*sd,x+1);
     const scale=baseChart(ctx,0,f(mu)*1.15,min,max,{xlabel:"Medición X",ylabel:"Densidad"});
     const pts=Array.from({length:241},(_,i)=>{const u=min+(max-min)*i/240;return[u,f(u)];});
-    const end=Math.min(max,Math.max(min,x));ctx.fillStyle="#a8dbcd";ctx.beginPath();ctx.moveTo(scale.x(min),scale.B);
+    const end=Math.min(max,Math.max(min,x));ctx.fillStyle=chartColor("--accent-soft");ctx.beginPath();ctx.moveTo(scale.x(min),scale.B);
     for(const [u,v] of pts)if(u<=end)ctx.lineTo(scale.x(u),scale.y(v));ctx.lineTo(scale.x(end),scale.y(f(end)));ctx.lineTo(scale.x(end),scale.B);ctx.closePath();ctx.fill();line(ctx,pts,scale);
     ctx.strokeStyle="#d28337";ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(scale.x(x),scale.T);ctx.lineTo(scale.x(x),scale.B);ctx.stroke();ctx.setLineDash([]);
     return{stats:[["Probabilidad acumulada",prob(cdf(z))],["Puntuación Z",fmt(z)],["Varianza",fmt(sd*sd)]],code:`pnorm(${x}, mean = ${mu}, sd = ${sd})\n# ≈ ${cdf(z).toFixed(6)}`};
@@ -79,7 +82,7 @@ function render(kind,p,ctx){
     const xm=avg(xs),ym=avg(ys),beta=xs.reduce((s,x,i)=>s+(x-xm)*(ys[i]-ym),0)/xs.reduce((s,x)=>s+(x-xm)**2,0),intercept=ym-beta*xm;
     const y0=Math.min(...ys,intercept+beta),y1=Math.max(...ys,intercept+beta*14),padding=Math.max(.5,(y1-y0)*.12);
     const scale=baseChart(ctx,y0-padding,y1+padding,0,15,{xlabel:"X",ylabel:"Y"});line(ctx,[[1,intercept+beta],[14,intercept+beta*14]],scale,"#d28337");
-    xs.forEach((x,i)=>{ctx.beginPath();ctx.arc(scale.x(x),scale.y(ys[i]),4,0,Math.PI*2);ctx.fillStyle="#267f8b";ctx.fill();});
+    xs.forEach((x,i)=>{ctx.beginPath();ctx.arc(scale.x(x),scale.y(ys[i]),4,0,Math.PI*2);ctx.fillStyle=chartColor("--accent");ctx.fill();});
     const tss=ys.reduce((s,y)=>s+(y-ym)**2,0),ssr=ys.reduce((s,y,i)=>s+(y-intercept-beta*xs[i])**2,0);
     return{stats:[["Pendiente estimada",fmt(beta)],["Intercepto",fmt(intercept)],["R²",tss?fmt(1-ssr/tss):"—"]],code:`x <- 1:14\ny <- c(${ys.map(v=>fmt(v,4)).join(", ")})\nmodelo <- lm(y ~ x)\nsummary(modelo)\nplot(x, y); abline(modelo)`};
   }
@@ -112,5 +115,5 @@ export function mountSimulator(kind,language){
    }
    $("sim-code").textContent=ret.code;
  }
- update();
+ repaint=update;update();
 }
