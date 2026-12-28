@@ -1,4 +1,5 @@
 import {buildPythonPE1} from "./python-pe1.js?v=command-1";
+import {buildPythonUPCH} from "./python-upch.js";
 import {buildPythonWeeks} from "./python-semanas.js";
 import {buildSQLAssessments} from "./sql-assessments.js";
 // Contenido original de práctica. Todos los ejemplos usan datos ficticios de ingeniería.
@@ -96,7 +97,8 @@ lesson('Regresión lineal','regress y x ajusta una regresión lineal con y como 
 ]}
 ]}
 };
-courses.python=buildPythonWeeks(buildPythonPE1(courses.python,lesson),lesson);
+const pythonPE1=buildPythonPE1(courses.python,lesson);
+courses.python=buildPythonUPCH(pythonPE1,buildPythonWeeks(pythonPE1,lesson),lesson);
 courses.sql=buildSQLAssessments(courses.sql,lesson);
 // Separate teaching from review and assessment; retain IDs, saved progress and drafts.
 const assessmentTitle="Prácticas y evaluaciones";
