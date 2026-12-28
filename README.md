@@ -1,18 +1,18 @@
 # Ingeniería Studio
 
-**[Abrir la plataforma web en GitHub Pages](https://amadorjara-alt.github.io/Herramientas-para-Ingenier-a/)**
+**[Abrir la plataforma web en GitHub Pages](https://amadorjara-alt.github.io/SISTEMAS-DE-INFORMACION-HERRAMIENTAS-PARA-INGENIERIA/)**
 
-https://amadorjara-alt.github.io/Herramientas-para-Ingenier-a/
+https://amadorjara-alt.github.io/SISTEMAS-DE-INFORMACION-HERRAMIENTAS-PARA-INGENIERIA/
 
 Plataforma de aprendizaje interactiva en español para ingeniería. La portada está en `index.html`; el editor libre original sigue disponible en `lab.html`.
 
 ## Cursos
 - **R Studio — Estadística y Probabilidades I:** las 17 semanas de la ruta C7321 de Estadística y Probabilidades para Ingeniería (UPCH, 2026-2), con teoría y retos originales, siete simuladores gráficos, comprobación numérica y ejecución mediante webR. No es el IDE comercial RStudio ni material oficial de evaluación.
-- **SQL:** 21 lecciones desde SELECT hasta subconsultas y operaciones de conjuntos y cinco evaluaciones autocorregibles (cuatro módulos y examen final), inspiradas en el temario público de [SQLBolt](https://sqlbolt.com/). Explicaciones, datos ficticios y ejercicios originales, con sintaxis de SQL en inglés. SQLite compara las filas del resultado o verifica el estado de la tabla tras comandos de modificación.
-- **Python — Fundamentos de Programación:** ruta del sílabo U0149 de la Universidad Peruana Cayetano Heredia (2025-2), adaptada a la programación semanal: 24 lecciones prácticas (algoritmos, selección, bucles, cadenas, funciones, vectores y matrices) y seis simulacros complementarios al final (PC 1–3, parcial, final y PCEP opcional). Ejecución real mediante Pyodide, input(), validación de salida y trazas de variables. Ejercicios propios, no exámenes oficiales; el proyecto del sílabo no se incluye en esta ruta.
+- **SQL — Bases de Datos I:** ruta C8912 de la UPCH (2025-2), con cuatro unidades, 17 semanas y 34 sesiones; fundamentos, modelado ER, diseño físico y consultas relacionales, proyecto, evaluaciones teóricas/prácticas y recuperación. Incluye los ejercicios SQL anteriores y nuevos retos con datos ficticios, corrección en SQLite y preguntas de modelado.
+- **Python — Fundamentos de Programación:** ruta U0149 de la UPCH (2025-II), con cuatro unidades, 17 semanas y 31 sesiones. Teoría y laboratorios por semana; evaluaciones PC1–3, parcial, proyecto, final y recuperación al final. Banco complementario de retos originales con tres casos de entrada/salida y evaluación real mediante Pyodide.
 - **Stata — Estadística y Probabilidades II:** cinco lecciones iniciales con simuladores de conceptos, preguntas autocorregibles y exportación de archivos .do. No contiene el motor de Stata; necesita instalación con licencia.
 
-Python y SQL comparten el estilo de títulos por comando o tema y numeración continua. Los cuatro cursos muestran primero las lecciones y terminan con una sección «Prácticas y evaluaciones» para organizar repasos, simulacros y futuros materiales. Stata reserva esa sección hasta que se incorporen prácticas. Python incluye una ficha desplegable con datos y resultado esperado de cada reto.
+Python y SQL comparten una navegación desplegable por unidad, semana y sesión. Las evaluaciones identifican su semana original; el banco de Python reúne retos al final. El laboratorio libre enlaza las prácticas guiadas de cada curso y conserva sus ejemplos independientes. El contenido de R y Stata permanece separado.
 
 Todos los datos de los ejemplos son ficticios. El progreso y los borradores se almacenan en el navegador, no en un servidor. Los motores de programación descargan dependencias externas (Pyodide, sql.js, webR) al ejecutarse; los simuladores gráficos y preguntas numéricas funcionan sin cargarlas. Ejecuta únicamente código de confianza, sin secretos o datos confidenciales.
 
@@ -24,3 +24,4 @@ Abre http://localhost:8000. No necesita compilación ni servidor de aplicaciones
 
 ## GitHub Pages
 Publicación estática desde la carpeta raíz de main.
+

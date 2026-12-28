@@ -2,6 +2,8 @@ import {buildPythonPE1} from "./python-pe1.js?v=command-1";
 import {buildPythonUPCH} from "./python-upch.js";
 import {buildPythonWeeks} from "./python-semanas.js";
 import {buildSQLAssessments} from "./sql-assessments.js";
+import {structurePython} from "./python-structure.js?v=u0149-1";
+import {buildSQLUPCH} from "./sql-upch.js?v=c8912-1";
 // Contenido original de práctica. Todos los ejemplos usan datos ficticios de ingeniería.
 const lesson = (title, theory, example, task, starter, solution, expected, hint, extra = {}) => ({title,theory,example,task,starter,solution,expected,hint,...extra});
 export const schema = [
@@ -99,17 +101,23 @@ lesson('Regresión lineal','regress y x ajusta una regresión lineal con y como 
 };
 const pythonPE1=buildPythonPE1(courses.python,lesson);
 courses.python=buildPythonUPCH(pythonPE1,buildPythonWeeks(pythonPE1,lesson),lesson);
-courses.sql=buildSQLAssessments(courses.sql,lesson);
+courses.sql=buildSQLUPCH(buildSQLAssessments(courses.sql,lesson),lesson);
+courses.python=structurePython(courses.python,lesson);
 // Separate teaching from review and assessment; retain IDs, saved progress and drafts.
 const assessmentTitle="Prácticas y evaluaciones";
 const rReviewIds=new Set(["r-1-3","r-2-5","r-2-6"]);
 for(const [lang,course] of Object.entries(courses)){
+  if(lang==="python"||lang==="sql"){
+    course.units=course.units.map(unit=>({...unit,lessons:unit.lessons.map(l=>({...l,unit:unit.title}))}));
+    course.lessons=course.units.flatMap(unit=>unit.lessons);
+    continue;
+  }
   const reviews=[], teaching=[];
   for(const [ui,unit] of course.units.entries()){
     const lessons=[];
     for(const [i,l] of unit.lessons.entries()){
       const identified={...l,id:l.id??(lang+'-'+ui+'-'+i)};
-      if(identified.quiz || (lang==="r" && rReviewIds.has(identified.id))){
+      if((identified.quiz && !identified.week) || (lang==="r" && rReviewIds.has(identified.id))){
         reviews.push({...identified,unit:assessmentTitle});
       }else{
         lessons.push({...identified,unit:unit.title});
@@ -117,7 +125,8 @@ for(const [lang,course] of Object.entries(courses)){
     }
     if(lessons.length)teaching.push({...unit,lessons});
   }
-  teaching.push({title:assessmentTitle,lessons:reviews,...(!reviews.length?{note:"Materiales de práctica por añadir."}:{})});
+  if(reviews.length || lang!=="sql")teaching.push({title:assessmentTitle,lessons:reviews,...(!reviews.length?{note:"Materiales de práctica por añadir."}:{})});
   course.units=teaching;
   course.lessons=teaching.flatMap(unit=>unit.lessons);
 }
+

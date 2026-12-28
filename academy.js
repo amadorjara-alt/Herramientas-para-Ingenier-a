@@ -1,4 +1,4 @@
-import {courses,schema,setup} from "./courses.js?v=upch-2025-2";
+import {courses,schema,setup} from "./courses.js?v=c8912-1";
 import {mountSimulator} from "./simulators.js";
 const $=id=>document.getElementById(id);
 const PREFIX="ingenieria.academy.v2.";
@@ -22,14 +22,38 @@ function updateProgress(){
 }
 function makeSidebar(){
   const course=getCourse(),nav=$("lesson-list");nav.replaceChildren();let i=0;
+  function addLesson(host,l){
+    const index=i++,b=document.createElement("button");b.className="lesson-button";b.dataset.id=l.id;
+    const dot=document.createElement("span");dot.className="lesson-dot";dot.textContent=String(i);
+    const label=document.createElement("span");label.className="lesson-name";label.textContent=l.title;
+    b.append(dot,label);b.addEventListener("click",()=>select(index));host.append(b);
+  }
+  function section(parent,label,kind){
+    const details=document.createElement("details");details.className=kind;
+    const summary=document.createElement("summary");summary.className=kind==="unit-section"?"unit-title":"week-heading";summary.textContent=label;
+    details.append(summary);parent.append(details);return details;
+  }
   for(const unit of course.units){
-    const title=document.createElement("div");title.className="unit-title";title.textContent=unit.title;nav.append(title);
-    if(unit.note){const note=document.createElement("p");note.className="unit-note";note.textContent=unit.note;nav.append(note);}
+    const weekly=unit.lessons.some(l=>Number.isInteger(l.week));
+    if(!weekly){
+      const title=document.createElement("div");title.className="unit-title";title.textContent=unit.title;nav.append(title);
+      if(unit.note){const note=document.createElement("p");note.className="unit-note";note.textContent=unit.note;nav.append(note);}
+      unit.lessons.forEach(l=>addLesson(nav,l));continue;
+    }
+    const host=section(nav,unit.title,"unit-section");
+    if(unit.note){const note=document.createElement("p");note.className="unit-note";note.textContent=unit.note;host.append(note);}
+    let currentWeek=null,currentSession=null,weekHost=host;
     for(const l of unit.lessons){
-      const index=i++,b=document.createElement("button");b.className="lesson-button";b.dataset.id=l.id;
-      const dot=document.createElement("span");dot.className="lesson-dot";dot.textContent=String(i);
-      const label=document.createElement("span");label.className="lesson-name";label.textContent=l.title;
-      b.append(dot,label);b.addEventListener("click",()=>select(index));nav.append(b);
+      if(l.week!==currentWeek){
+        currentWeek=l.week;currentSession=null;
+        weekHost=section(host,"Semana "+l.week+" · "+l.weekTitle,"week-section");
+      }
+      if(l.sessionTitle && (l.session??l.sessionTitle)!==currentSession){
+        currentSession=l.session??l.sessionTitle;
+        const session=document.createElement("div");session.className="session-heading";
+        session.textContent=(l.session?"Sesión "+l.session+" · ":"")+l.sessionTitle;weekHost.append(session);
+      }
+      addLesson(weekHost,l);
     }
   }
 }
@@ -51,21 +75,25 @@ function select(index,opts={}){
   current={...current,lang:active,[active]:lesson.id};write("current",current);
   for(const tab of tabs){const yes=tab.dataset.lang===active;tab.setAttribute("aria-selected",String(yes));tab.id="tab-"+tab.dataset.lang;tab.tabIndex=yes?0:-1;}
   $("main").setAttribute("aria-labelledby","tab-"+active);
-  $("course-name").textContent=c.short;$("breadcrumb").textContent=c.name+" / Lección "+(getIndex()+1)+" de "+c.lessons.length;
-  $("unit-heading").textContent=lesson.unit;$("lesson-title").textContent=lesson.title;$("course-intro").textContent=c.intro;
+  $("course-name").textContent=c.short;$("breadcrumb").textContent=c.name+(lesson.week?" / Semana "+lesson.week+(lesson.session?" / Sesión "+lesson.session:""):" / Lección "+(getIndex()+1)+" de "+c.lessons.length);
+  $("unit-heading").textContent=lesson.unit+(lesson.week?" · Semana "+lesson.week:"");$("lesson-title").textContent=lesson.title;$("course-intro").textContent=(lesson.sessionTitle?lesson.sessionTitle+". ":"")+c.intro;
   $("prev").disabled=getIndex()===0;$("next").disabled=getIndex()===c.lessons.length-1;
   $("theory").textContent=lesson.theory;$("example-file").textContent=c.file;$("example-code").textContent=lesson.example;$("task-preview").textContent=lesson.task;
   $("source").replaceChildren();if(c.source){$("source").append(document.createTextNode(c.source+" "));if(c.sourceUrl){const a=document.createElement("a");a.href=c.sourceUrl;a.target="_blank";a.rel="noopener";a.textContent="Consultar referencia ↗";$("source").append(a);}}
   $("schema-details").hidden=$("schema-practice").hidden=active!=="sql";$("schema-details").open=false;$("schema-practice").open=false;
-  const isQuiz=Array.isArray(lesson.quiz);
-  $("example-callout").hidden=$("example-header").hidden=$("example-code").hidden=isQuiz;
+  const isQuiz=Array.isArray(lesson.quiz), hasTests=Array.isArray(lesson.tests)&&lesson.tests.length>0;
+  $("example-callout").hidden=$("example-header").hidden=$("example-code").hidden=isQuiz||hasTests;
   $("start-practice").textContent=isQuiz?"Empezar evaluación →":"Empezar práctica →";
   $("practice-task").hidden=$("practice-workbench").hidden=isQuiz;
   $("quiz-panel").hidden=!isQuiz;
   for(const id of ["python-reference-learn","python-reference-practice"]){
     const details=$(id);if(!details)continue;details.hidden=active!=="python"||isQuiz;details.open=false;
     const host=$(id+"-body");host.replaceChildren();
-    if(!details.hidden){
+    if(!details.hidden && hasTests){
+      const title=document.createElement("h3");title.textContent="Casos de prueba";
+      const note=document.createElement("p");note.textContent="Cada ↵ representa una nueva línea. Comprobar ejecuta los "+lesson.tests.length+" casos y exige que todos coincidan.";
+      host.append(title,makeTable(["Caso","Entrada","Salida esperada"],lesson.tests.map((t,i)=>[i+1,String(t.stdin).replaceAll("\n"," ↵ "),String(t.expected).replaceAll("\n"," ↵ ")])),note);
+    }else if(!details.hidden){
       if(Object.hasOwn(lesson,"stdin")){
         const title=document.createElement("h3");title.textContent="Entrada de prueba";
         const pre=document.createElement("pre");pre.className="reference-output";pre.textContent=lesson.stdin;host.append(title,pre);
@@ -93,7 +121,7 @@ function select(index,opts={}){
   if(lesson.choice){for(const value of lesson.choice){const label=document.createElement("label");label.className="choice-label";const input=document.createElement("input");input.type="radio";input.name="answer-option";input.value=value;label.append(input,document.createTextNode(value));$("choice-list").append(label);}}
   $("sim-tab").hidden=!lesson.lab;
   $("free-lab").href="./lab.html?lang="+active;
-  for(const b of $("lesson-list").querySelectorAll("button")){const yes=b.dataset.id===lesson.id;b.classList.toggle("active",yes);if(yes)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");}
+  for(const b of $("lesson-list").querySelectorAll("button")){const yes=b.dataset.id===lesson.id;b.classList.toggle("active",yes);if(yes){b.setAttribute("aria-current","step");for(let p=b.parentElement;p&&p!==$("lesson-list");p=p.parentElement)if(p.tagName==="DETAILS")p.open=true;}else b.removeAttribute("aria-current");}
   updateProgress();setMode(opts.mode??"learn");if(opts.scroll!==false){$("sidebar").classList.remove("open");$("mobile-menu").setAttribute("aria-expanded","false");window.scrollTo(0,0);}
 }
 function switchCourse(lang){
@@ -223,15 +251,16 @@ function run({check=false,trace=false}={}){
  setBusy(true);$("status").textContent="Ejecutando…";$("status").className="";$("duration").textContent="";started=performance.now();const id=++runId;
  timer=setTimeout(()=>stop("Se alcanzó el límite de 120 segundos. Puedes volver a intentarlo."),120000);
  if(active==="r"){runR(id,source,check,lesson.expected);return;}
- if(active==="python"&&check&&Object.hasOwn(lesson,"stdin"))appendOutput("info","Entradas de comprobación: "+lesson.stdin.replaceAll("\n",", "));
+ if(active==="python"&&check&&Array.isArray(lesson.tests))appendOutput("info","Comprobando "+lesson.tests.length+" casos de prueba…");
+ else if(active==="python"&&check&&Object.hasOwn(lesson,"stdin"))appendOutput("info","Entradas de comprobación: "+lesson.stdin.replaceAll("\n",", "));
  try{
-  if(!worker)worker=new Worker(new URL("./lesson-worker.js?v=pe1",import.meta.url));
+  if(!worker)worker=new Worker(new URL("./lesson-worker.js?v=multi-1",import.meta.url));
   worker.onmessage=({data:{kind,data}})=>{
     if(id!==runId||!busy)return;
     if(kind==="done")finish(id);else if(kind==="error")finish(id,data);else if(kind==="grade")grade=data===true;else if(kind==="trace"){traceFrames=data;traceSource=source;traceIndex=0;renderTrace();}else appendOutput(kind,data);
   };
   worker.onerror=e=>{worker?.terminate();worker=null;finish(id,e.message||"No se pudo cargar el motor. Revisa la conexión.");};
-  worker.postMessage({language:active,code:source,check,trace,setup,solution:lesson.solution,verify:lesson.verify,ordered:lesson.ordered===true,expected:lesson.expected,stdin:active==="python"?(check&&Object.hasOwn(lesson,"stdin")?lesson.stdin:$("stdin").value):""});
+  worker.postMessage({language:active,code:source,check,trace,setup,solution:lesson.solution,verify:lesson.verify,ordered:lesson.ordered===true,expected:lesson.expected,tests:active==="python"?lesson.tests:undefined,stdin:active==="python"?(check&&Object.hasOwn(lesson,"stdin")?lesson.stdin:$("stdin").value):""});
  }catch(e){finish(id,e.message);}
 }
 function renderTrace(){
@@ -279,3 +308,10 @@ $("trace-prev").addEventListener("click",()=>{traceIndex--;renderTrace();});$("t
 $("mobile-menu").addEventListener("click",()=>{const yes=$("sidebar").classList.toggle("open");$("mobile-menu").setAttribute("aria-expanded",String(yes));});
 $("clear-progress").addEventListener("click",()=>{if(confirm("¿Eliminar solo el progreso de "+getCourse().name+"? Conservaremos los borradores.")){for(const l of getCourse().lessons)delete progress[l.id];write("progress",progress);updateProgress();hideFeedback();}});
 switchCourse(active);
+const initialQuery=new URLSearchParams(location.search);
+const initialLesson=initialQuery.get("lesson");
+if(initialLesson){
+  const index=getCourse().lessons.findIndex(l=>l.id===initialLesson);
+  if(index>=0)select(index,{mode:initialQuery.get("mode")==="practice"?"practice":"learn"});
+}
+

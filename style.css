@@ -23,3 +23,7 @@ main{max-width:1700px;margin:auto;padding:28px 32px 0}.intro{display:flex;justif
 .syllabus-week.active .week-number{border-color:#9bdbd7;color:#a9f4e9}
 @media(max-width:800px){.sidebar:has(.syllabus-nav){display:block;max-height:320px}.sidebar:has(.syllabus-nav) .pane-title:first-child,.sidebar:has(.syllabus-nav) .file-label{display:none}.syllabus-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.unit-title{grid-column:1/-1}.syllabus-week{min-width:0}}
 @media(max-width:560px){.syllabus-nav{grid-template-columns:minmax(0,1fr)}.sidebar:has(.syllabus-nav){max-height:370px}}
+
+
+/* Guided course links and free examples share the sidebar without sharing drafts. */
+.lab-unit{border-bottom:1px solid #35405a;padding-bottom:5px;min-width:0;white-space:normal}.lab-unit>.unit-title{cursor:pointer;margin:8px 4px;line-height:1.4;color:#c4d4e7}.lab-week{padding-left:6px;border-left:1px solid #45556c;margin:4px 0}.lab-week-title{padding:8px 4px;font-size:12px;font-weight:650;color:#b8dfda;cursor:pointer;line-height:1.4}.lab-session{font-size:10px;line-height:1.4;color:var(--muted);padding:6px 8px}.course-link{text-decoration:none;white-space:normal;width:100%;overflow-wrap:anywhere}.course-link:hover{color:var(--fg)}.lab-unit,.course-link{grid-column:1/-1}

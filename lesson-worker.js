@@ -52,6 +52,36 @@ self.onmessage = async ({data:opts}) => {
         importScripts(PY+"pyodide.js");
         py=await loadPyodide({indexURL:PY});
       }
+      if(check && Array.isArray(opts.tests) && opts.tests.length){
+        await py.loadPackagesFromImports(code);
+        let correct=0;
+        for(const [i,test] of opts.tests.entries()){
+          const captured=[];
+          const inputLines=String(test.stdin??"").replace(/\r\n/g,"\n").split("\n");
+          let inputIndex=0;
+          py.setStdin({stdin:()=>inputIndex<inputLines.length?inputLines[inputIndex++]:null});
+          py.setStdout({batched:v=>{if(captured.length<1000)captured.push(text(v));}});
+          py.setStderr({batched:v=>send("stderr",text(v))});
+          send("info","Caso "+(i+1)+" · Entrada: "+inputLines.join(" | "));
+          const globals=py.toPy({});
+          let error=null;
+          try{
+            const result=await py.runPythonAsync(code,{globals});
+            if(result && typeof result.destroy==="function")result.destroy();
+          }catch(e){error=text(e?.message??e);}
+          finally{globals.destroy();}
+          const actual=captured.join("\n");
+          if(actual)send("line",actual);
+          if(error)send("error",error);
+          const ok=!error&&sameOutput(actual,test.expected);
+          if(ok)correct++;
+          send("info",(ok?"✓ Correcto":"✗ No coincide")+" · Esperado: "+String(test.expected).replaceAll("\n"," | "));
+        }
+        send("info",correct+" de "+opts.tests.length+" casos superados.");
+        send("grade",correct===opts.tests.length);
+        send("done");
+        return;
+      }
       const stdout=[];
       py.setStdout({batched:v=>{ if(stdout.length<1000){stdout.push(text(v));send("line",text(v));} }});
       py.setStderr({batched:v=>send("stderr",text(v))});
@@ -101,3 +131,4 @@ json.dumps(_studio_frames)`,{globals:session});
     send("done");
   }catch(error){send("error",text(error?.message??error));}
 };
+

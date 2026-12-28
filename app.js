@@ -1,10 +1,11 @@
+import {courses} from "./courses.js?v=c8912-1";
 const $ = id => document.getElementById(id);
 const languages = {
   python: {
     title: "Python", description: "Programa, automatiza y realiza cálculos de ingeniería.", file: "main.py", icon: "Py", css: "py", engine: "Pyodide", note: "Python · ejecución local en el navegador", docs: "https://docs.python.org/es/3/",
     examples: [
       ["Cálculo de potencia", "# Cálculo de potencia eléctrica\n# P = V × I\n\nvoltaje = 220  # V\ncorriente = 5  # A\n\npotencia = voltaje * corriente\n\nprint(f\"Voltaje: {voltaje} V\")\nprint(f\"Corriente: {corriente} A\")\nprint(f\"Potencia: {potencia} W\")\n"],
-      ["Estadística básica", "import statistics as st\n\nmediciones = [12.4, 12.8, 12.6, 13.1, 12.5]\nprint(f\"Media: {st.mean(mediciones):.2f}\")\nprint(f\"Desviación: {st.stdev(mediciones):.3f}\")\nprint(f\"Rango: {max(mediciones) - min(mediciones):.2f}\")\n"],
+      ["Condicionales y operadores", "edad = 19\nif edad >= 18:\n    print('Mayor de edad')\nelse:\n    print('Menor de edad')\n"],
       ["Caudal de una tubería", "import math\n\ndiametro = 0.1  # m\nvelocidad = 2.5  # m/s\narea = math.pi * (diametro / 2)**2\ncaudal = area * velocidad\n\nprint(f\"Caudal: {caudal:.5f} m³/s\")\nprint(f\"Caudal: {caudal * 1000:.2f} L/s\")\n"]
     ]
   },
@@ -33,7 +34,7 @@ const languages = {
     ]
   }
 };
-const pythonSyllabus = [["UNIDAD 1 · ESTADÍSTICA DESCRIPTIVA",[[1,"Semana 1 · Variables y escalas","# Variables y escalas de medición\nmuestras = [(\"P01\", \"A\", 23.5), (\"P02\", \"B\", 25.1), (\"P03\", \"A\", 24.0)]\nprint(\"ID | Grupo (nominal) | Temperatura (razón)\")\nfor identificador, grupo, temperatura in muestras:\n    print(f\"{identificador} | {grupo} | {temperatura} °C\")\n"],[2,"Semana 2 · Tablas y gráficos","# Tabla de frecuencias: categorías\nfrom collections import Counter\ncategorias = [\"A\", \"B\", \"A\", \"C\", \"B\", \"A\", \"C\", \"A\"]\nfrecuencias = Counter(categorias)\nfor categoria, n in sorted(frecuencias.items()):\n    print(f\"{categoria}: {n:2} | \" + \"█\" * n)\n"],[3,"Semana 3 · Medidas de resumen","# Tendencia central y dispersión\nfrom statistics import mean, median, stdev\nmediciones = [12.4, 12.8, 12.6, 13.1, 12.5]\nprint(\"Media:\", round(mean(mediciones), 3))\nprint(\"Mediana:\", median(mediciones))\nprint(\"Desviación muestral:\", round(stdev(mediciones), 3))\nprint(\"Rango:\", max(mediciones) - min(mediciones))\n"],[4,"Semana 4 · Análisis exploratorio","# Resumen de datos y posibles atípicos (regla IQR)\ndatos = sorted([8, 9, 9, 10, 11, 11, 12, 13, 35])\ndef mediana(a):\n    n = len(a)\n    return a[n//2] if n % 2 else (a[n//2-1] + a[n//2])/2\nmitad = len(datos)//2\nq1, q3 = mediana(datos[:mitad]), mediana(datos[-mitad:])\niqr = q3-q1\nprint(\"Q1:\",q1,\"Q3:\",q3,\"IQR:\",iqr)\nprint(\"Atípicos:\",[x for x in datos if x < q1-1.5*iqr or x > q3+1.5*iqr])\n"]]],["UNIDAD 2 · PROBABILIDADES Y DISTRIBUCIONES",[[5,"Semana 5 · Eventos y probabilidad","# Lanzamiento de dos dados: probabilidad exacta\neventos = [(a,b) for a in range(1,7) for b in range(1,7)]\nfavorables = [par for par in eventos if sum(par)==7]\nprint(\"Casos posibles:\",len(eventos))\nprint(\"Casos favorables:\",favorables)\nprint(\"P(suma = 7):\",len(favorables)/len(eventos))\n"],[6,"Semana 6 · Condicional, independencia y Bayes","# Prueba diagnóstica hipotética: teorema de Bayes\nprev = 0.05\nsens = 0.90\nespec = 0.95\np_positivo = sens*prev+(1-espec)*(1-prev)\np_condicional = sens*prev/p_positivo\nprint(\"P(positivo):\",round(p_positivo,4))\nprint(\"P(condición | positivo):\",round(p_condicional,4))\n"],[7,"Semana 7 · Distribuciones discretas","# Distribución binomial: P(X=k)\nfrom math import comb\nn, p = 10, 0.3\nfor k in range(n+1):\n    prob = comb(n,k)*p**k*(1-p)**(n-k)\n    print(f\"P(X={k}) = {prob:.4f}\")\nprint(\"Esperanza:\",n*p)\n"],[9,"Semana 9 · Distribuciones continuas","# Distribución normal: probabilidad entre a y b\nfrom math import erf, sqrt\nmu, sigma = 50, 8\ndef cdf_normal(x):\n    return 0.5*(1+erf((x-mu)/(sigma*sqrt(2))))\na, b = 45, 60\nprint(f\"P({a} ≤ X ≤ {b}): {cdf_normal(b)-cdf_normal(a):.4f}\")\n"],[10,"Semana 10 · Variables aleatorias conjuntas","# Distribución conjunta de dos variables discretas\nconjunta = {(0,0):0.2,(0,1):0.3,(1,0):0.1,(1,1):0.4}\npx = {x:sum(p for (a,b),p in conjunta.items() if a==x) for x in (0,1)}\npy = {y:sum(p for (a,b),p in conjunta.items() if b==y) for y in (0,1)}\nex = sum(x*p for x,p in px.items())\ney = sum(y*p for y,p in py.items())\nexy = sum(x*y*p for (x,y),p in conjunta.items())\nprint(\"Marginal X:\",px)\nprint(\"Marginal Y:\",py)\nprint(\"Covarianza:\",round(exy-ex*ey,4))\n"]]],["UNIDAD 3 · INFERENCIA ESTADÍSTICA",[[11,"Semana 11 · TLC e intervalos de confianza","# Intervalo aproximado al 95% para una media (n grande)\nfrom statistics import mean, stdev\nfrom math import sqrt\nmuestra = [48,52,49,51,53,47,50,54,46,52]*4\nn=len(muestra)\nprom=mean(muestra)\nerror=1.96*stdev(muestra)/sqrt(n)\nprint(f\"Media: {prom:.3f}\")\nprint(f\"IC 95% aproximado: [{prom-error:.3f}, {prom+error:.3f}]\")\n"],[12,"Semana 12 · Hipótesis de una media y proporción","# Estadístico z para una proporción bajo H0\nfrom math import sqrt\nn, exitos, p0 = 200, 118, 0.5\nphat = exitos/n\nz = (phat-p0)/sqrt(p0*(1-p0)/n)\nprint(\"Proporción observada:\",phat)\nprint(\"z:\",round(z,3))\nprint(\"Comparación bilateral 5% (aprox.):\", \"rechazar H0\" if abs(z)>1.96 else \"no rechazar H0\")\n"],[13,"Semana 13 · Comparación de medias y proporciones","# Diferencia de medias y error estándar de Welch\nfrom statistics import mean, variance\nfrom math import sqrt\ncontrol=[12.1,11.9,12.6,12.4,12.2,12.0]\ntratamiento=[13.2,12.9,13.1,13.6,13.0,13.4]\ndiferencia=mean(tratamiento)-mean(control)\nse=sqrt(variance(control)/len(control)+variance(tratamiento)/len(tratamiento))\nprint(\"Diferencia:\",round(diferencia,3))\nprint(\"Error estándar:\",round(se,3))\nprint(\"Estadístico t:\",round(diferencia/se,3))\n"],[14,"Semana 14 · Ji cuadrado","# Ji cuadrado para tabla de contingencia 2x2\nfrom scipy.stats import chi2_contingency\nobservados=[[20,30],[35,15]]\nchi2,p,gl,esperados=chi2_contingency(observados, correction=False)\nprint(\"Ji cuadrado:\",round(chi2,3))\nprint(\"gl:\",gl,\"p:\",round(p,5))\nprint(\"Esperados:\",esperados)\n"],[15,"Semana 15 · ANOVA, correlación y regresión","# Correlación y regresión lineal simple\nfrom statistics import mean\nfrom math import sqrt\nx=[1,2,3,4,5,6]\ny=[2.2,4.1,5.8,8.4,9.7,12.3]\nmx,my=mean(x),mean(y)\nsxx=sum((v-mx)**2 for v in x)\nsyy=sum((v-my)**2 for v in y)\nsxy=sum((a-mx)*(b-my) for a,b in zip(x,y))\npendiente=sxy/sxx\nintercepto=my-pendiente*mx\nr=sxy/sqrt(sxx*syy)\nprint(f\"y = {intercepto:.3f} + {pendiente:.3f}x\")\nprint(\"Correlación r:\",round(r,4))\n"]]],["PRÁCTICAS Y EVALUACIONES",[[8,"Semana 8 · Repaso y práctica parcial","# Repaso: frecuencias, media y probabilidades\nfrom statistics import mean\nfrom collections import Counter\nnotas=[11,14,15,12,18,14,16,13,17,14]\nprint(\"Media:\",mean(notas))\nprint(\"Frecuencias:\",dict(Counter(notas)))\nprint(\"P(nota >= 14):\",sum(n>=14 for n in notas)/len(notas))\n"],[16,"Semana 16 · Práctica final integradora","# Proyecto integrador: resumen y modelo simple\nfrom statistics import mean, stdev\nhoras=[1,2,3,4,5,6]\nresultados=[54,59,65,68,75,81]\npromedio=mean(resultados)\nmx,my=mean(horas),promedio\npendiente=sum((x-mx)*(y-my) for x,y in zip(horas,resultados))/sum((x-mx)**2 for x in horas)\nprint(\"Promedio:\",round(promedio,2))\nprint(\"Desviación:\",round(stdev(resultados),2))\nprint(\"Predicción a 7 horas:\",round(my+pendiente*(7-mx),2))\n"],[17,"Semana 17 · Repaso adicional","# Repaso final automatizado de conceptos\npreguntas = {\n    \"Escala de temperatura Celsius\": \"intervalo\",\n    \"Media de [2, 4, 6]\": \"4\",\n    \"Probabilidad de cara en moneda equilibrada\": \"0.5\",\n    \"Suma de probabilidades en una distribución\": \"1\"\n}\nfor i,(pregunta,respuesta) in enumerate(preguntas.items(),1):\n    print(f\"{i}. {pregunta}\\n   Respuesta: {respuesta}\")\n"]]]];
+
 const states = {};
 let active = "python";
 const key = lang => "ingenieria.studio.v1." + lang;
@@ -106,7 +107,7 @@ function paintStata() {
   syncScroll(); cursor();
 }
 function updateExampleSelection() {
-  document.querySelectorAll(".example").forEach(button => {
+  document.querySelectorAll("button.example").forEach(button => {
     const selected = code.value === button.dataset.exampleCode;
     button.classList.toggle("active", selected);
     button.setAttribute("aria-pressed", String(selected));
@@ -136,49 +137,50 @@ function switchLanguage(lang, focus = false) {
   $("file-icon").textContent = config.icon;
   $("runtime-note").textContent = config.note;
   $("docs").href = config.docs;
+  $("heading").textContent=config.title+" · "+courses[lang].short;
+  const back=document.querySelector(".repo-link");if(back)back.href="./index.html?lang="+lang;
   const examples = $("examples"); examples.replaceChildren();
-  if (lang === "python") {
-    examples.classList.add("syllabus-nav");
-    for (const [unit, lessons] of pythonSyllabus) {
-      const title = document.createElement("h3");
-      title.className = "unit-title"; title.textContent = unit;
-      examples.append(title);
-      for (const [week, name, content] of lessons) {
-        const button = document.createElement("button");
-        button.className = "example syllabus-week";
-        button.dataset.exampleCode = content;
-        const number = document.createElement("span");
-        number.className = "week-number"; number.textContent = String(week);
-        const text = document.createElement("span");
-        text.textContent = name;
-        button.append(number, text);
-        button.addEventListener("click", () => {
-          if (states[lang].code !== content && !confirm("¿Abrir esta semana y reemplazar el código actual?")) return;
-          changeCode(content); code.focus();
-        });
-        examples.append(button);
+  // The guided practice links use the same curriculum as the course page.
+  // Free editor examples remain independent of guided exercises and drafts.
+  examples.classList.add("syllabus-nav");
+  const syllabusHeading=document.createElement("h3");syllabusHeading.className="unit-title";
+  syllabusHeading.textContent="Curso · "+courses[lang].short;examples.append(syllabusHeading);
+  const courseLink=document.createElement("a");courseLink.className="example course-link";
+  courseLink.href="./index.html?lang="+lang;courseLink.textContent="Ver temario completo ↗";examples.append(courseLink);
+  for(const unit of courses[lang].units){
+    if(!unit.lessons.length)continue;
+    const section=document.createElement("details");section.className="lab-unit";
+    const summary=document.createElement("summary");summary.className="unit-title";summary.textContent=unit.title;section.append(summary);
+    let lastWeek=null,weekHost=section,lastSession=null;
+    for(const l of unit.lessons){
+      if(l.week&&l.week!==lastWeek){
+        lastWeek=l.week;lastSession=null;
+        weekHost=document.createElement("details");weekHost.className="lab-week";
+        const weekSummary=document.createElement("summary");weekSummary.className="lab-week-title";
+        weekSummary.textContent="Semana "+l.week+" · "+l.weekTitle;weekHost.append(weekSummary);section.append(weekHost);
       }
+      if(l.sessionTitle&&(l.session??l.sessionTitle)!==lastSession){
+        lastSession=l.session??l.sessionTitle;
+        const heading=document.createElement("div");heading.className="lab-session";heading.textContent=(l.session?"Sesión "+l.session+" · ":"")+l.sessionTitle;weekHost.append(heading);
+      }
+      const a=document.createElement("a");a.className="example course-link";
+      a.href="./index.html?"+new URLSearchParams({lang,lesson:l.id,mode:"practice"}).toString();
+      a.textContent=l.title+" ↗";weekHost.append(a);
     }
-  } else {
-    examples.classList.remove("syllabus-nav");
+    examples.append(section);
+  }
+  const freeHeading=document.createElement("h3");freeHeading.className="unit-title";
+  freeHeading.textContent="Ejemplos libres";examples.append(freeHeading);
   config.examples.forEach(([name, content]) => {
-    const button = document.createElement("button");
-    button.className = "example";
-    const icon = document.createElement("span");
-    icon.className = "example-icon"; icon.textContent = "›";
-    button.append(icon, document.createTextNode(name));
-    button.addEventListener("click", () => {
-      if (states[lang].code !== content && !config.examples.some(([, example]) => example === states[lang].code) &&
-          !confirm("¿Reemplazar el código del editor con este ejemplo?")) return;
-      changeCode(content); code.focus();
+    const button=document.createElement("button");button.className="example";
+    const icon=document.createElement("span");icon.className="example-icon";icon.textContent="›";
+    button.append(icon,document.createTextNode(name));
+    button.addEventListener("click",()=>{
+      if (states[lang].code!==content && !config.examples.some(([,example])=>example===states[lang].code) && !confirm("¿Reemplazar el código del editor con este ejemplo?")) return;
+      changeCode(content);code.focus();
     });
-    button.dataset.exampleCode = content;
-    examples.append(button);
+    button.dataset.exampleCode=content;examples.append(button);
   });
-  }
-  if (lang === "python" && !readStorage("python") && states[lang].code === config.examples[0][1]) {
-    states[lang].code = pythonSyllabus[0][1][0][2];
-  }
   code.value = states[lang].code;
   code.selectionStart = code.selectionEnd = 0;
   code.scrollTop = code.scrollLeft = 0;
@@ -377,3 +379,4 @@ $("download").addEventListener("click", () => {
 });
 const requestedLang = new URLSearchParams(location.search).get("lang");
 switchLanguage(Object.hasOwn(languages, requestedLang) ? requestedLang : active);
+
