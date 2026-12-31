@@ -444,3 +444,20 @@ kbd{font:11px var(--mono);border:1px solid currentColor;border-radius:4px;paddin
  .software-logo:not(.stata){width:25px;height:25px}
  .study-settings>summary .action-label{display:none}
 }
+
+/* Navegación semanal: mismo estilo del temario de RStudio. */
+#lesson-list.compact-curriculum .lesson-name{min-width:0;overflow-wrap:anywhere}
+#lesson-list.compact-curriculum .supplemental-section{margin-left:8px;border-bottom:0;border-top:1px solid var(--border,#32465b)}
+#week-session-navigation{margin:0 0 18px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:11px}
+#week-session-navigation[hidden]{display:none}
+.week-session-title{margin-bottom:8px;font-size:12px;font-weight:700;color:var(--muted)}
+.week-session-items{display:flex;flex-wrap:wrap;gap:8px}
+.week-session-button{display:flex;flex:1 1 185px;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;text-align:left;background:var(--surface-soft);border:1px solid var(--border);border-radius:8px;color:var(--ink);padding:10px 12px;line-height:1.35}
+.week-session-button:hover{background:var(--surface-raised);border-color:var(--border-strong)}
+.week-session-button.active{background:var(--accent-soft);border-color:var(--border-strong);box-shadow:inset 2px 0 var(--accent);color:var(--accent-strong)}
+.week-session-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.week-session-label{font-size:11px;color:var(--muted)}
+.week-session-name{font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.week-session-button.complete .week-session-label::after{content:" ✓";color:var(--success)}
+
+.api-link{font-weight:750;color:var(--accent-strong);white-space:nowrap}
