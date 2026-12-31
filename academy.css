@@ -18,3 +18,18 @@ pre[hidden]{display:none!important}
 
 /* Expandable syllabus hierarchy. */
 .unit-section{border-bottom:1px solid #32465b;padding-bottom:7px}.unit-section>summary,.week-section>summary{cursor:pointer;list-style-position:inside}.unit-section>summary{font-size:11px;line-height:1.5;color:#d6e7f4}.unit-section>summary::marker{color:#84d6c5}.week-section{margin:3px 3px 5px 6px;border-left:1px solid #3c5369;padding:2px 0 4px 5px}.week-heading{padding:8px 5px;color:#d1e7e6;font-size:12px;font-weight:700;line-height:1.45}.week-heading:hover,.unit-section>summary:hover{color:#fff}.session-heading{margin:8px 7px 3px;color:#9eb8d0;line-height:1.45;font-size:10px;font-weight:700}.week-section .lesson-button{padding-left:6px}.week-section .lesson-dot{width:20px;height:20px}
+
+/* Navegación semanal: mismo estilo del temario de RStudio. */
+#lesson-list.compact-curriculum .lesson-name{min-width:0;overflow-wrap:anywhere}
+#lesson-list.compact-curriculum .supplemental-section{margin-left:8px;border-bottom:0;border-top:1px solid var(--border,#32465b)}
+#week-session-navigation{margin:0 0 18px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:11px}
+#week-session-navigation[hidden]{display:none}
+.week-session-title{margin-bottom:8px;font-size:12px;font-weight:700;color:var(--muted)}
+.week-session-items{display:flex;flex-wrap:wrap;gap:8px}
+.week-session-button{display:flex;flex:1 1 185px;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;text-align:left;background:var(--surface-soft);border:1px solid var(--border);border-radius:8px;color:var(--ink);padding:10px 12px;line-height:1.35}
+.week-session-button:hover{background:var(--surface-raised);border-color:var(--border-strong)}
+.week-session-button.active{background:var(--accent-soft);border-color:var(--border-strong);box-shadow:inset 2px 0 var(--accent);color:var(--accent-strong)}
+.week-session-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.week-session-label{font-size:11px;color:var(--muted)}
+.week-session-name{font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.week-session-button.complete .week-session-label::after{content:" ✓";color:var(--success)}
