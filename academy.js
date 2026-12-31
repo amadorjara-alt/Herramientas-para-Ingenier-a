@@ -14,10 +14,52 @@ const initialQuery=new URLSearchParams(location.search);
 const initial=initialQuery.get("lang");if(Object.hasOwn(courses,initial))active=initial;else if(Object.hasOwn(courses,current.lang))active=current.lang;
 const getCourse=()=>courses[active];
 const getIndex=()=>getCourse().lessons.indexOf(lesson);
+// Navegación compacta: una fila por semana; las sesiones conservan sus IDs.
+const compactWeeks=()=>active==="python"||active==="sql";
+const entryIds=b=>b.dataset.lessonIds?JSON.parse(b.dataset.lessonIds):[b.dataset.id];
+const entryDone=b=>entryIds(b).every(id=>!!progress[id]);
+const extraUnit=u=>/^(evaluaciones|prácticas|preparación)/i.test(u.title.trim());
+const compactTitle=title=>{
+  const n=title.match(/^Unidad\s+(\d+)/i)?.[1];
+  const names=active==="python"?{
+    1:"Algoritmos y decisiones",2:"Estructuras repetitivas",3:"Cadenas y funciones",4:"Vectores y matrices"
+  }:{1:"Fundamentos de bases de datos",2:"Modelado de datos",3:"Diseño físico y consultas",4:"Aplicación práctica"};
+  return n&&names[n]?"Unidad "+n+" · "+names[n]:title;
+};
+const searchText=l=>[l.title,l.unit,l.week?"Semana "+l.week:"",l.weekTitle,l.session?"Sesión "+l.session:"",l.sessionTitle].filter(Boolean).join(" ");
+const cleanSearch=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function renderWeekSessions(){
+  let host=$("week-session-navigation");
+  if(!host){
+    host=document.createElement("nav");host.id="week-session-navigation";
+    host.className="week-session-navigation";host.setAttribute("aria-label","Sesiones de la semana");
+    document.querySelector(".content-tabs").before(host);
+  }
+  host.replaceChildren();
+  const c=getCourse(),unit=compactWeeks()&&c.units.find(u=>!extraUnit(u)&&u.lessons.some(l=>l.id===lesson.id));
+  const items=unit&&Number.isInteger(lesson.week)?unit.lessons.filter(l=>l.week===lesson.week):[];
+  host.hidden=items.length<2;if(host.hidden)return;
+  const label=document.createElement("div");label.className="week-session-title";label.textContent="Contenido de la semana "+lesson.week;
+  const list=document.createElement("div");list.className="week-session-items";
+  for(const item of items){
+    const b=document.createElement("button");b.type="button";b.className="week-session-button";b.dataset.sessionId=item.id;
+    const top=document.createElement("span");top.className="week-session-label";
+    top.textContent=(item.session?"Sesión "+item.session:"Contenido")+(item.sessionTitle?" · "+item.sessionTitle.split(" · ")[0]:"");
+    const title=document.createElement("span");title.className="week-session-name";title.textContent=item.title;
+    b.append(top,title);const yes=item.id===lesson.id;b.classList.toggle("active",yes);if(yes)b.setAttribute("aria-current","step");
+    b.classList.toggle("complete",!!progress[item.id]);
+    b.addEventListener("click",()=>{
+      select(c.lessons.findIndex(l=>l.id===item.id),{scroll:false});
+      host.querySelector('.week-session-button[aria-current="step"]')?.focus({preventScroll:true});
+    });
+    list.append(b);
+  }
+  host.append(label,list);
+}
 const curriculumFilter=makeCurriculumFilter({
   container:$("lesson-list"),input:$("lesson-search"),status:$("search-status"),
   itemSelector:".lesson-button",groupSelector:".unit-section,.week-section",
-  pendingButton:$("pending-filter"),isDone:item=>!!progress[item.dataset.id],clearButton:$("clear-search")
+  pendingButton:$("pending-filter"),isDone:entryDone,clearButton:$("clear-search")
 });
 function setDrawer(open,restoreFocus=false){
   $("sidebar").classList.toggle("open",open);
@@ -43,10 +85,55 @@ function updateProgress(){
   $("progress-bar").style.width=pct+"%";$("progress-track").setAttribute("aria-valuenow",String(pct));$("progress-text").textContent=count+" de "+all.length+" completadas";$("progress-percent").textContent=pct+"%";
   $("completion").textContent=progress[lesson.id]?"✓ Completada":"Pendiente";
   $("next-completed").hidden=!progress[lesson.id]||getIndex()===all.length-1;
-  for(const b of $("lesson-list").querySelectorAll("button")){const done=!!progress[b.dataset.id];b.classList.toggle("complete",done);b.querySelector(".lesson-dot").textContent=done?"✓":String(all.findIndex(l=>l.id===b.dataset.id)+1);}
+  for(const b of $("lesson-list").querySelectorAll(".lesson-button")){
+    const done=entryDone(b);b.classList.toggle("complete",done);
+    b.querySelector(".lesson-dot").textContent=done?"✓":(b.dataset.weekNumber||String(all.findIndex(l=>l.id===b.dataset.id)+1));
+  }
+  for(const b of document.querySelectorAll(".week-session-button"))b.classList.toggle("complete",!!progress[b.dataset.sessionId]);
   curriculumFilter.refresh();
 }
+function makeCompactSidebar(){
+  const c=getCourse(),nav=$("lesson-list");nav.replaceChildren();
+  function section(parent,title,fullTitle=title,nested=false){
+    const details=document.createElement("details");details.className="unit-section"+(nested?" supplemental-section":"");
+    const summary=document.createElement("summary");summary.className="unit-title";summary.textContent=title;summary.title=fullTitle;
+    details.append(summary);parent.append(details);return details;
+  }
+  function row(host,items,weekly){
+    const first=items[0],b=document.createElement("button");b.type="button";b.className="lesson-button";
+    b.dataset.id=first.id;b.dataset.lessonIds=JSON.stringify(items.map(l=>l.id));b.dataset.search=items.map(searchText).join(" ");
+    if(weekly)b.dataset.weekNumber=String(first.week);
+    const dot=document.createElement("span");dot.className="lesson-dot";dot.textContent=weekly?String(first.week):String(c.lessons.findIndex(l=>l.id===first.id)+1);
+    const label=document.createElement("span");label.className="lesson-name";label.textContent=weekly?"Semana "+first.week+" · "+(first.weekTitle||first.title):first.title;
+    b.append(dot,label);b.title=label.textContent;
+    b.addEventListener("click",()=>{
+      const terms=cleanSearch($("lesson-search").value).split(/\s+/).filter(Boolean);
+      const match=terms.length&&items.find(l=>terms.every(t=>cleanSearch(searchText(l)).includes(t)));
+      const target=match||items.find(l=>l.id===lesson?.id)||items.find(l=>!progress[l.id])||first;
+      select(c.lessons.findIndex(l=>l.id===target.id));
+    });
+    host.append(b);
+  }
+  const extras=c.units.filter(extraUnit);let supplemental;
+  for(const unit of c.units){
+    const extra=extraUnit(unit);
+    if(extra&&!supplemental)supplemental=section(nav,"Prácticas y evaluaciones");
+    const host=extra?(extras.length===1?supplemental:section(supplemental,unit.title,unit.title,true)):section(nav,compactTitle(unit.title),unit.title);
+    if(unit.note){const note=document.createElement("p");note.className="unit-note";note.textContent=unit.note;host.append(note);}
+    const rows=[],byWeek=new Map();
+    for(const l of unit.lessons){
+      if(!extra&&Number.isInteger(l.week)){
+        if(!byWeek.has(l.week)){const group=[];byWeek.set(l.week,group);rows.push({group,weekly:true});}
+        byWeek.get(l.week).push(l);
+      }else rows.push({group:[l],weekly:false});
+    }
+    for(const item of rows)row(host,item.group,item.weekly);
+  }
+  curriculumFilter.reset();
+}
 function makeSidebar(){
+  $("lesson-list").classList.toggle("compact-curriculum",compactWeeks());
+  if(compactWeeks()){makeCompactSidebar();return;}
   const course=getCourse(),nav=$("lesson-list");nav.replaceChildren();let i=0;
   function addLesson(host,l){
     const index=i++,b=document.createElement("button");b.className="lesson-button";b.dataset.id=l.id;
@@ -138,8 +225,8 @@ function select(index,opts={}){
   if(lesson.choice){for(const value of lesson.choice){const label=document.createElement("label");label.className="choice-label";const input=document.createElement("input");input.type="radio";input.name="answer-option";input.value=value;label.append(input,document.createTextNode(value));$("choice-list").append(label);}}
   $("sim-tab").hidden=!lesson.lab;
   $("free-lab").href="./lab.html?lang="+active;
-  for(const b of $("lesson-list").querySelectorAll("button")){const yes=b.dataset.id===lesson.id;b.classList.toggle("active",yes);if(yes){b.setAttribute("aria-current","step");for(let p=b.parentElement;p&&p!==$("lesson-list");p=p.parentElement)if(p.tagName==="DETAILS")p.open=true;}else b.removeAttribute("aria-current");}
-  updateProgress();setMode(opts.mode??"learn");
+  for(const b of $("lesson-list").querySelectorAll("button")){const yes=entryIds(b).includes(lesson.id);b.classList.toggle("active",yes);if(yes){b.setAttribute("aria-current","step");for(let p=b.parentElement;p&&p!==$("lesson-list");p=p.parentElement)if(p.tagName==="DETAILS")p.open=true;}else b.removeAttribute("aria-current");}
+  renderWeekSessions();updateProgress();setMode(opts.mode??"learn");
   requestAnimationFrame(()=>{const nav=$("lesson-list"),b=nav.querySelector(".lesson-button.active");if(b&&!b.hidden&&nav.clientHeight){const outer=nav.getBoundingClientRect(),inner=b.getBoundingClientRect();if(inner.top<outer.top)nav.scrollTop+=inner.top-outer.top-10;else if(inner.bottom>outer.bottom)nav.scrollTop+=inner.bottom-outer.bottom+10;}});if(opts.scroll!==false){const wasOpen=$("sidebar").classList.contains("open");setDrawer(false);window.scrollTo(0,0);if(wasOpen)$("main").focus({preventScroll:true});}
 }
 function switchCourse(lang){
@@ -446,4 +533,3 @@ if(initialLesson){
   const index=getCourse().lessons.findIndex(l=>l.id===initialLesson);
   if(index>=0)select(index,{mode:initialQuery.get("mode")||"learn"});
 }
-
