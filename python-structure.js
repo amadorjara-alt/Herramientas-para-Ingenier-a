@@ -190,5 +190,5 @@ export function structurePython(course, lesson) {
   ];
   const used=new Set(units.flatMap(u=>u.lessons.map(l=>l.id)));
   if([...old.keys()].some(id=>!used.has(id)))throw new Error("Faltan lecciones originales de Python");
-  return {...course,units,intro:"U0149 · UPCH (2025-II) · 4 unidades, 17 semanas y 31 sesiones. Prácticas y evaluaciones complementarias al final.",source:"Cronograma U0149 de Fundamentos de Programación (UPCH, 2025-II). Ejercicios y simulacros propios, no oficiales.",sourceUrl:null};
+  return {...course,units,intro:"Curso U0149 · Fundamentos de Programación · 2025-II. Ruta de práctica complementaria al sílabo universitario.",source:"Cronograma U0149 de Fundamentos de Programación (UPCH, 2025-II). Ejercicios y simulacros propios, no oficiales.",sourceUrl:null};
 }

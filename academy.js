@@ -1,5 +1,5 @@
 import {cardFor,exampleFor,starterFor,changed,diagnosis,responseGuide} from "./guide.js?v=correccion-1";
-import {courses,schema,setup} from "./courses.js?v=c8912-1";
+import {courses,schema,setup} from "./courses.js?v=semanas-2";
 import {mountSimulator} from "./simulators.js?v=tutor-1";
 import {initStudyUI,makeCurriculumFilter} from "./study-ui.js?v=tutor-1";
 import {highlighted} from "./code-highlight.js?v=comfort-1";
@@ -18,6 +18,7 @@ const getCourse=()=>courses[active];
 const getIndex=()=>getCourse().lessons.indexOf(lesson);
 // Navegación compacta: una fila por semana; las sesiones conservan sus IDs.
 const compactWeeks=()=>active==="python"||active==="sql";
+const hasWeek=()=>compactWeeks()&&Number.isInteger(lesson.week);
 const entryIds=b=>b.dataset.lessonIds?JSON.parse(b.dataset.lessonIds):[b.dataset.id];
 const entryDone=b=>entryIds(b).every(id=>!!progress[id]);
 const extraUnit=u=>/^(evaluaciones|prácticas|preparación)/i.test(u.title.trim());
@@ -30,28 +31,32 @@ const compactTitle=title=>{
 };
 const searchText=l=>[l.title,l.unit,l.week?"Semana "+l.week:"",l.weekTitle,l.session?"Sesión "+l.session:"",l.sessionTitle].filter(Boolean).join(" ");
 const cleanSearch=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function weeklyTitle(item){
+  const topic=(item.weekTitle||item.title).replace(/ · (?:PC\d+|Proyecto) en Evaluaciones$/i,"");
+  return "Semana "+item.week+" · "+topic;
+}
 function renderWeekSessions(){
-  let host=$("week-session-navigation");
-  if(!host){
-    host=document.createElement("nav");host.id="week-session-navigation";
-    host.className="week-session-navigation";host.setAttribute("aria-label","Sesiones de la semana");
-    document.querySelector(".content-tabs").before(host);
-  }
+  const host=$("week-session-navigation"),single=$("session-heading");
   host.replaceChildren();
-  const c=getCourse(),unit=compactWeeks()&&c.units.find(u=>!extraUnit(u)&&u.lessons.some(l=>l.id===lesson.id));
-  const items=unit&&Number.isInteger(lesson.week)?unit.lessons.filter(l=>l.week===lesson.week):[];
-  host.hidden=items.length<2;if(host.hidden)return;
+  const c=getCourse(),weekly=hasWeek();
+  const unit=weekly&&c.units.find(u=>!extraUnit(u)&&u.lessons.some(l=>l.id===lesson.id));
+  const items=unit?unit.lessons.filter(l=>l.week===lesson.week):[];
+  host.hidden=items.length<2;
+  single.hidden=!weekly||!host.hidden;
+  single.textContent=single.hidden?"":lesson.title;
+  single.title=single.hidden?"":lesson.sessionTitle||"";
+  if(host.hidden)return;
   const label=document.createElement("div");label.className="week-session-title";label.textContent="Contenido de la semana "+lesson.week;
   const list=document.createElement("div");list.className="week-session-items";
   for(const item of items){
-    const b=document.createElement("button");b.type="button";b.className="week-session-button";b.dataset.sessionId=item.id;
+    const b=document.createElement("button");b.type="button";b.className="week-session-button";b.dataset.sessionId=item.id;b.title=item.sessionTitle||item.title;
     const top=document.createElement("span");top.className="week-session-label";
     top.textContent=(item.session?"Sesión "+item.session:"Contenido")+(item.sessionTitle?" · "+item.sessionTitle.split(" · ")[0]:"");
     const title=document.createElement("span");title.className="week-session-name";title.textContent=item.title;
     b.append(top,title);const yes=item.id===lesson.id;b.classList.toggle("active",yes);if(yes)b.setAttribute("aria-current","step");
     b.classList.toggle("complete",!!progress[item.id]);
     b.addEventListener("click",()=>{
-      select(c.lessons.findIndex(l=>l.id===item.id),{scroll:false});
+      select(c.lessons.findIndex(l=>l.id===item.id),{scroll:false,mode});
       host.querySelector('.week-session-button[aria-current="step"]')?.focus({preventScroll:true});
     });
     list.append(b);
@@ -106,7 +111,7 @@ function makeCompactSidebar(){
     b.dataset.id=first.id;b.dataset.lessonIds=JSON.stringify(items.map(l=>l.id));b.dataset.search=items.map(searchText).join(" ");
     if(weekly)b.dataset.weekNumber=String(first.week);
     const dot=document.createElement("span");dot.className="lesson-dot";dot.textContent=weekly?String(first.week):String(c.lessons.findIndex(l=>l.id===first.id)+1);
-    const label=document.createElement("span");label.className="lesson-name";label.textContent=weekly?"Semana "+first.week+" · "+(first.weekTitle||first.title):first.title;
+    const label=document.createElement("span");label.className="lesson-name";label.textContent=weekly?weeklyTitle(first):first.title;
     b.append(dot,label);b.title=label.textContent;
     b.addEventListener("click",()=>{
       const terms=cleanSearch($("lesson-search").value).split(/\s+/).filter(Boolean);
@@ -190,7 +195,11 @@ function select(index,opts={}){
   $("main").setAttribute("aria-labelledby","tab-"+active);
   for(const tab of tabs)tab.setAttribute("aria-controls","main");
   $("course-name").textContent=c.short;$("breadcrumb").textContent=c.name+(lesson.week?" / Semana "+lesson.week+(lesson.session?" / Sesión "+lesson.session:""):" / Lección "+(getIndex()+1)+" de "+c.lessons.length);
-  $("unit-heading").textContent=lesson.unit+(lesson.week?" · Semana "+lesson.week:"");$("lesson-title").textContent=lesson.title;$("course-intro").textContent=(lesson.sessionTitle?lesson.sessionTitle+". ":"")+c.intro;
+  const weekly=hasWeek();
+  $("unit-heading").textContent=weekly?compactTitle(lesson.unit):lesson.unit;
+  $("unit-heading").title=lesson.unit;
+  $("lesson-title").textContent=weekly?weeklyTitle(lesson):lesson.title;
+  $("course-intro").textContent=c.intro;
   $("prev").disabled=getIndex()===0;$("next").disabled=getIndex()===c.lessons.length-1;
   $("theory").textContent=lesson.theory;$("example-file").textContent=c.file;$("example-code").innerHTML=highlighted(exampleFor(lesson)||"",active);$("task-preview").textContent=lesson.task;
   const card=cardFor(lesson.id);

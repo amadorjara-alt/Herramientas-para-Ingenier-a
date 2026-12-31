@@ -278,5 +278,5 @@ export function buildSQLUPCH(course, lesson) {
   const used=new Set(units.flatMap(u=>u.lessons.map(l=>l.id)));
   const missing=[...existing.keys()].filter(id=>!used.has(id));
   if(missing.length) throw new Error("Lecciones no reubicadas: "+missing.join(", "));
-  return {...course,short:"Bases de Datos I",intro:"C8912 · UPCH (2025-2) · 4 unidades, 17 semanas y 34 sesiones. Teoría, laboratorios, proyecto y simulacros independientes.",source:"Cronograma del sílabo C8912 (UPCH, 2025-2), con ejercicios propios y datos ficticios. Material complementario, no oficial.",sourceUrl:null,units};
+  return {...course,short:"Bases de Datos I",intro:"Curso C8912 · Bases de Datos I · 2025-2. Ruta de práctica complementaria al sílabo universitario.",source:"Cronograma del sílabo C8912 (UPCH, 2025-2), con ejercicios propios y datos ficticios. Material complementario, no oficial.",sourceUrl:null,units};
 }

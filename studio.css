@@ -458,6 +458,9 @@ kbd{font:11px var(--mono);border:1px solid currentColor;border-radius:4px;paddin
 /* Navegación semanal: mismo estilo del temario de RStudio. */
 #lesson-list.compact-curriculum .lesson-name{min-width:0;overflow-wrap:anywhere}
 #lesson-list.compact-curriculum .supplemental-section{margin-left:8px;border-bottom:0;border-top:1px solid var(--border,#32465b)}
+#main:is([aria-labelledby="tab-python"],[aria-labelledby="tab-sql"]) .lesson-header h1{text-wrap:balance}
+#main:is([aria-labelledby="tab-python"],[aria-labelledby="tab-sql"]) .lesson-header p{text-wrap:pretty}
+#session-heading{margin:0 0 12px;color:var(--text);font-size:var(--reading-size);line-height:1.45;text-wrap:balance}
 #week-session-navigation{margin:0 0 18px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:11px}
 #week-session-navigation[hidden]{display:none}
 .week-session-title{margin-bottom:8px;font-size:12px;font-weight:700;color:var(--muted)}

@@ -2,8 +2,8 @@ import {buildPythonPE1} from "./python-pe1.js?v=command-1";
 import {buildPythonUPCH} from "./python-upch.js";
 import {buildPythonWeeks} from "./python-semanas.js";
 import {buildSQLAssessments} from "./sql-assessments.js";
-import {structurePython} from "./python-structure.js?v=u0149-1";
-import {buildSQLUPCH} from "./sql-upch.js?v=c8912-1";
+import {structurePython} from "./python-structure.js?v=u0149-2";
+import {buildSQLUPCH} from "./sql-upch.js?v=c8912-2";
 // Contenido original de práctica. Todos los ejemplos usan datos ficticios de ingeniería.
 const lesson = (title, theory, example, task, starter, solution, expected, hint, extra = {}) => ({title,theory,example,task,starter,solution,expected,hint,...extra});
 export const schema = [

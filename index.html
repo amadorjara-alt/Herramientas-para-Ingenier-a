@@ -14,7 +14,7 @@ try{
 }catch{}
 </script>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./assets/ingenieria-studio.svg">
-<link rel="stylesheet" href="./studio.css?v=studio-2">
+<link rel="stylesheet" href="./studio.css?v=semanas-2">
 </head>
 <body class="academy-page">
 <a class="skip-link" href="#main">Ir al contenido de la lección</a>
@@ -70,6 +70,8 @@ try{
     <button data-mode="practice" id="mode-practice" aria-controls="practice-panel" role="tab">Práctica</button>
     <button data-mode="sim" role="tab" id="sim-tab" aria-controls="sim-panel">Simulador</button>
   </div>
+  <nav id="week-session-navigation" aria-label="Sesiones de la semana" hidden></nav>
+  <h2 id="session-heading" hidden></h2>
   <section id="learn-panel" role="tabpanel" aria-labelledby="mode-learn" class="content-panel">
     <div class="card theory"><h2>Conceptos clave</h2><p id="theory"></p><section class="warmup"><h3>Familiarízate con el concepto</h3><p id="warm-question"></p><details id="warm-reveal"><summary>Ver explicación del ejemplo</summary><p id="warm-reason"></p></details></section>
     <h3 id="example-callout">Ejemplo en código</h3>
@@ -118,6 +120,6 @@ try{
 </main>
 </div>
 </div>
-<script type="module" src="./academy.js?v=correccion-1"></script>
+<script type="module" src="./academy.js?v=semanas-2"></script>
 </body>
 </html>
