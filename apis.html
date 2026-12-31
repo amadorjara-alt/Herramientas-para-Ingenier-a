@@ -6,7 +6,8 @@
 <script>
 try{const p=JSON.parse(localStorage.getItem("ingenieria.study.preferences.v1")||"{}");document.documentElement.dataset.theme=!p.navy||p.theme==="dark"||(p.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}catch{}
 </script>
-<link rel="stylesheet" href="./studio.css?v=semana-1">
+<link rel="icon" type="image/svg+xml" sizes="any" href="./assets/ingenieria-studio.svg">
+<link rel="stylesheet" href="./studio.css?v=studio-2">
 <style>
 .data-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px clamp(15px,4vw,40px);border-bottom:1px solid var(--border);background:var(--surface);flex-wrap:wrap}
 .data-main{max-width:1180px;margin:auto;padding:25px clamp(14px,4vw,42px) 40px}
@@ -31,7 +32,7 @@ try{const p=JSON.parse(localStorage.getItem("ingenieria.study.preferences.v1")||
 </style>
 </head>
 <body>
-<header class="data-header"><a href="./" class="brand" aria-label="Ingeniería Studio"><span class="brandmark" aria-hidden="true">∑</span><span>Ingeniería<span class="accent">.</span><small>STUDIO</small></span></a><a class="data-btn" href="./">← Volver a los cursos</a></header>
+<header class="data-header"><a href="./" class="brand" aria-label="Ingeniería Studio"><img class="brandmark" src="./assets/ingenieria-studio.svg" width="40" height="40" alt=""><span>Ingeniería<small>STUDIO</small></span></a><a class="data-btn" href="./">← Volver a los cursos</a></header>
 <main class="data-main" id="main">
 <div class="data-intro"><h1>Laboratorio de datos reales</h1><p>Consulta APIs públicas, analiza sus datos y practica estadística, programación y bases de datos. No necesitas una clave para estas consultas de ejemplo.</p></div>
 <div class="data-layout">

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Ingeniería Studio</title>
+  <defs>
+    <linearGradient id="blue" x1="12%" y1="0%" x2="85%" y2="100%">
+      <stop stop-color="#1685ff"/>
+      <stop offset=".53" stop-color="#1745ef"/>
+      <stop offset="1" stop-color="#2020bc"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#blue)"/>
+  <path fill="#fff" d="M14 15h36a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H22l11 11-11 11h12a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H14a1 1 0 0 1-1-1v-5l11-11-11-11v-5a1 1 0 0 1 1-1Z"/>
+  <rect x="38" y="43" width="13" height="6" rx="1" fill="#3ff6e6"/>
+</svg>

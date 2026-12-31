@@ -22,7 +22,30 @@ function sameOutput(a,b){
   if(a===b)return true;
   return a!=="" && b!=="" && Number.isFinite(Number(a)) && Number.isFinite(Number(b)) && Math.abs(Number(a)-Number(b))<1e-8;
 }
-function compareSQL(actual,desired,ordered){
+// PRAGMA table_info describes fields, so report a column problem, not just a row number.
+function compareSchema(actual,desired,table,alter){
+  const rows=actual[0]?.values, target=desired[0]?.values;
+  if(!target)return;
+  if(!rows)return {why:"No se encontró la tabla «"+table+"».",next:"Comprueba el nombre después de CREATE TABLE y ejecuta la declaración completa."};
+  for(const [i,expected] of target.entries()){
+    const name=expected[1], row=rows[i];
+    if(!row)return {why:"Falta la columna «"+name+"» en «"+table+"».",next:"Añade la columna «"+name+" "+expected[2]+"» con "+(alter?"ALTER TABLE y ADD COLUMN.":"una coma antes de su definición.")};
+    if(row[1]!==name){
+      const moved=rows.some(r=>r[1]===name);
+      return {why:"La columna "+(i+1)+" de «"+table+"» es «"+text(row[1]).slice(0,60)+"». Se esperaba «"+name+"».",next:moved?"Revisa el orden de las columnas en la declaración.":"Revisa el nombre y comprueba que cada columna esté separada por una coma.",field:row[1]};
+    }
+    if(row[2]!==expected[2])return {topic:"data type",why:"La columna «"+name+"» "+(row[2]?"tiene el tipo "+text(row[2]).slice(0,60):"no tiene tipo declarado")+". Se esperaba "+expected[2]+".",next:"Declara «"+name+" "+expected[2]+"» y comprueba de nuevo.",field:name};
+    if(row[5]!==expected[5])return {topic:"PRIMARY KEY",why:"La clave primaria de «"+table+"» no coincide con el esquema solicitado.",next:expected[5]?"Marca «"+name+"» como PRIMARY KEY.":"Quita PRIMARY KEY de «"+name+"».",field:name};
+    if(row[3]!==expected[3]||row[4]!==expected[4])return {why:"Las restricciones de «"+name+"» no coinciden.",next:"Revisa NOT NULL y DEFAULT en esa columna.",field:name};
+  }
+  if(rows.length>target.length)return {why:"«"+table+"» tiene "+rows.length+" columnas y se esperaban "+target.length+".",next:"Revisa si declaraste una columna adicional."};
+}
+function compareSQL(actual,desired,ordered,verify,solution){
+  const schema=/^PRAGMA\s+table_info\((\w+)\);?$/i.exec(verify||"");
+  if(schema){
+    const issue=compareSchema(actual,desired,schema[1],/^ALTER\s+TABLE\b/i.test(solution));
+    if(issue)return issue;
+  }
   if(actual.length!==desired.length)return {why:"Se obtuvieron "+actual.length+" conjuntos de resultados y se esperaban "+desired.length+".",next:"Comprueba si falta una consulta o si dejaste consultas auxiliares en el editor."};
   for(const [i,a] of actual.entries()){
     const b=desired[i];
@@ -34,7 +57,7 @@ function compareSQL(actual,desired,ordered){
     if(ordered){
       const r=rows.findIndex((row,j)=>JSON.stringify(row)!==JSON.stringify(target[j]));
       const c=rows[r].findIndex((v,j)=>v!==target[r][j]);
-      return {why:"Primera diferencia en la fila "+(r+1)+", columna "+(c+1)+" ("+a.columns[c]+"). Se obtuvo "+text(rows[r][c]).slice(0,80)+".",next:"Comprueba la posición, el cálculo y el dato de origen de esa columna."};
+      return {why:"Primera diferencia en la fila "+(r+1)+", columna "+(c+1)+" ("+a.columns[c]+"). Se obtuvo "+text(rows[r][c]??"NULL").slice(0,80)+" y se esperaba "+text(target[r][c]??"NULL").slice(0,80)+".",next:"Comprueba la posición, el cálculo y el dato de origen de esa columna."};
     }
     const counts=new Map();
     for(const row of target){const key=JSON.stringify(row);counts.set(key,(counts.get(key)||0)+1);}
@@ -74,7 +97,7 @@ self.onmessage = async ({data:opts}) => {
           const desired=verify?reference.exec(verify):target;
           if(verify){send("info","Estado de la tabla después de la operación:");for(const set of actual)outputTable(set);}
           const ok=equalSets(actual,desired,ordered);
-          if(!ok)send("detail",compareSQL(actual,desired,ordered));
+          if(!ok)send("detail",compareSQL(actual,desired,ordered,verify,solution));
           send("grade",ok);
         }
       }finally{db.close();if(reference)reference.close();}

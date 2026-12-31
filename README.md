@@ -30,3 +30,8 @@ Publicación estática desde la carpeta raíz de main.
 Cada lección incluye una pregunta de familiarización con una explicación desplegable. En Práctica, la comprobación de código propio o una respuesta válida habilita el solucionario de ese ejercicio. Ejecutar, enviar la plantilla sin cambios o copiar el ejemplo sin modificarlo no habilita la solución. En los cuestionarios se muestran las explicaciones tras enviar las respuestas. Los intentos se guardan localmente junto al progreso. El bloqueo es didáctico, ya que el sitio estático entrega el código al navegador.
 
 El tema inicial es azul oscuro. Los iconos de Python, SQLite, RStudio y Stata provienen de [Devicon](https://github.com/devicons/devicon) y se sirven desde assets con su [licencia MIT](assets/devicon-LICENSE.txt).
+
+## Ayuda para corregir prácticas
+En **Práctica**, pulsa **Comprobar** o **Validar respuesta**. Ante un error, «Cómo corregirlo» propone un ajuste y permite regresar al editor o a la respuesta. Si se identifica una línea, el editor la selecciona. Los ejercicios de estructura con `PRAGMA table_info` indican la columna que difiere, el tipo y los problemas de clave primaria.
+
+**Buscar casos resueltos** consulta la [API de Stack Exchange](https://api.stackexchange.com/docs/advanced-search) a petición del estudiante. Busca preguntas con respuesta aceptada en Stack Overflow en español y, si no hay resultados, en inglés. Para Stata busca directamente en inglés. Usa etiquetas y temas predefinidos, sin enviar borradores, respuestas ni mensajes de error. Las referencias son complementarias y no intervienen en la calificación. Si la API falla, la recomendación local permanece disponible.

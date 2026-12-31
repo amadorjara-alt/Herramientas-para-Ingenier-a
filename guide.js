@@ -181,7 +181,10 @@ export function diagnosis(error,lang){
  [/network|failed to fetch|importScripts|load script|WebAssembly|wasm streaming|dynamically imported|no se pudo cargar/i,"No se pudo cargar el motor.","Comprueba la conexión y vuelve a intentarlo. El intento no se contabilizó.",true]
  ];
  const [,why,next,engine]=rules.find(([pattern])=>pattern.test(message))||[null,"El programa se interrumpió antes de terminar.","Revisa el último mensaje de la consola y prueba la instrucción indicada por separado."];
- return {why:prefix+why,next,engine};
+ const line=place?Number(place[1]):0;
+ const suggestion=lang==="python"&&/NameError: name '([^'\n]{1,80})' is not defined\. Did you mean: '([^'\n]{1,80})'/.exec(message);
+ if(suggestion)return {why:prefix+"«"+suggestion[1]+"» no está definido.",next:"Python sugiere «"+suggestion[2]+"». Comprueba si es la variable que querías usar.",line};
+ return {why:prefix+why,next,engine,line};
 }
 export function responseGuide(l,lang,value){
  const n=Number(value),expected=l.expected;

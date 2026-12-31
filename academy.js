@@ -1,9 +1,11 @@
-import {cardFor,exampleFor,starterFor,changed,diagnosis,responseGuide} from "./guide.js?v=tutor-2";
+import {cardFor,exampleFor,starterFor,changed,diagnosis,responseGuide} from "./guide.js?v=correccion-1";
 import {courses,schema,setup} from "./courses.js?v=c8912-1";
 import {mountSimulator} from "./simulators.js?v=tutor-1";
 import {initStudyUI,makeCurriculumFilter} from "./study-ui.js?v=tutor-1";
 import {highlighted} from "./code-highlight.js?v=comfort-1";
+import {createCorrection,topicFor} from "./correction.js?v=1";
 const $=id=>document.getElementById(id);
+const correction=createCorrection($("correction"));
 const PREFIX="ingenieria.academy.v2.";
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(PREFIX+key))??fallback;}catch{return fallback;}};
 const write=(key,value)=>{try{localStorage.setItem(PREFIX+key,JSON.stringify(value));return true;}catch{return false;}};
@@ -284,8 +286,9 @@ function paint(){
  $("line-pos").textContent="Línea "+code.value.slice(0,code.selectionStart).split("\n").length;
  highlight.scrollTop=code.scrollTop;highlight.scrollLeft=code.scrollLeft;$("gutter").scrollTop=code.scrollTop;
 }
-function hideFeedback(){$("feedback").hidden=true;}
+function hideFeedback(){correction.reset();$("feedback").hidden=true;}
 function showFeedback(ok,msg){
+ correction.reset();
  $("feedback").hidden=false;$("feedback").className="feedback"+(ok?"":" bad");$("feedback").textContent=msg;
 }
 function pass(){
@@ -331,13 +334,51 @@ function advice(message){
 function goFeedback(){
  if(mode==="practice")$("feedback").scrollIntoView({block:"nearest"});
 }
-function fail(d){
+function failedLine(d,source){
+ const lines=source.split("\n");
+ if(d?.line>0&&d.line<=lines.length)return d.line;
+ if(d?.field){
+   const name=String(d.field).toLowerCase();
+   const found=lines.flatMap((line,i)=>line.toLowerCase().split(/\W+/).includes(name)?[i+1]:[]);
+   if(found.length===1)return found[0];
+ }
+ return 0;
+}
+function fail(d,answer=false){
  showFeedback(false,d?.why||"El resultado obtenido difiere del solicitado.");
- advice(d?.next||lesson.hint);
- if(d&&!d.engine&&d.next!==lesson.hint&&unlocked()&&lesson.hint){
+ if(d?.engine){advice(d.next);goFeedback();return;}
+ const source=$("code").value;
+ const line=answer?0:failedLine(d,source);
+ const tip=d?.next||lesson.hint;
+ if(d?.next&&d.next!==lesson.hint&&unlocked()&&lesson.hint&&!d.field){
    const p=document.createElement("p");p.textContent=lesson.hint;$("feedback").append(p);
  }
- goFeedback();
+ const label=answer?"Revisar mi respuesta":line?"Ir a la línea "+line:"Volver al editor";
+ correction.show({lang:active,topic:d?.topic||topicFor(active,lesson),tip,label,onEdit(){
+   const field=answer?(lesson.choice?$("choice-list").querySelector("input:checked"):$("answer-input")):$("code");
+   if(!field)return;
+   field.focus({preventScroll:true});
+   if(line&&source===field.value){
+     const lines=source.split("\n");
+     const start=lines.slice(0,line-1).reduce((sum,s)=>sum+s.length+1,0);
+     field.setSelectionRange(start,start+lines[line-1].length);
+     field.scrollTop=Math.max(0,(line-1)*parseFloat(getComputedStyle(field).lineHeight)-field.clientHeight/2);
+     paint();
+   }
+   field.scrollIntoView({block:"center"});
+ }});
+ $("correction").scrollIntoView({block:"nearest"});
+}
+function explainError(error){
+ const d=diagnosis(error,active);
+ d.topic=topicFor(active,lesson,error);
+ if(active==="sql"){
+   const token=/near "([^"]+)": syntax error|no such (?:table|column): (\w+)/i.exec(error);
+   if(token)d.field=token[1]||token[2];
+   if(token?.[1]===")")d.next="Revisa si falta un valor o si sobra una coma antes del paréntesis de cierre.";
+   if(token?.[2])d.next="Comprueba «"+token[2]+"» en las tablas y columnas disponibles. Si lo creas tú, incluye su definición en la misma ejecución.";
+ }
+ return d;
 }
 
 function resetOutput(){
@@ -372,7 +413,7 @@ function finish(id,error){
   $("status").textContent=error?"Error":"Completado";$("status").className=error?"bad":"good";
   if(error){
     appendOutput("error",error);
-    const d=diagnosis(error,active);
+    const d=explainError(error);
     if(checking&&!d.engine)recordAttempt();
     fail(d);return;
   }
@@ -428,11 +469,11 @@ function run({check=false,trace=false}={}){
  if(active==="python"&&check&&Array.isArray(lesson.tests))appendOutput("info","Comprobando "+lesson.tests.length+" casos de prueba…");
  else if(active==="python"&&check&&Object.hasOwn(lesson,"stdin"))appendOutput("info","Entradas de comprobación: "+lesson.stdin.replaceAll("\n",", "));
  try{
-  if(!worker)worker=new Worker(new URL("./lesson-worker.js?v=tutor-1",import.meta.url));
+  if(!worker)worker=new Worker(new URL("./lesson-worker.js?v=correccion-1",import.meta.url));
   worker.onmessage=({data:{kind,data}})=>{
     if(id!==runId||!busy)return;
     if(kind==="done")finish(id);else if(kind==="error")finish(id,data);else if(kind==="detail"){
-      detail=data.error?diagnosis(data.error,active):data;
+      detail=data.error?explainError(data.error):data;
       if(data.caseNumber)detail.why="Caso "+data.caseNumber+" · "+detail.why;
     }else if(kind==="grade")grade=data===true;else if(kind==="trace"){traceFrames=data;traceSource=source;traceIndex=0;renderTrace();}else appendOutput(kind,data);
   };
@@ -460,7 +501,7 @@ function checkAnswer(value){
    showFeedback(false,"Escribe un número válido. Usa coma o punto para los decimales.");return;
  }
  recordAttempt();
- if(ok)pass();else fail(responseGuide(lesson,active,String(value).trim().replace(",",".")));
+ if(ok)pass();else fail(responseGuide(lesson,active,String(value).trim().replace(",",".")),true);
 }
 function download(){
  const url=URL.createObjectURL(new Blob([$("code").value],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=getCourse().file;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -509,9 +550,11 @@ $("retry").addEventListener("click",()=>{
  else $("code").focus();
 });
 $("review-theory").addEventListener("click",()=>{closeReview();setMode("learn");$("mode-learn").focus();$("mode-learn").scrollIntoView({block:"start"});});
-$("code").addEventListener("input",()=>{paint();saveDraft();});$("code").addEventListener("scroll",paint);$("code").addEventListener("keyup",paint);$("code").addEventListener("click",paint);
-$("code").addEventListener("keydown",e=>{if(e.key==="Tab"&&!e.shiftKey){e.preventDefault();const c=$("code");c.setRangeText("    ",c.selectionStart,c.selectionEnd,"end");paint();saveDraft();}else if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();run();}});
-$("reset-code").addEventListener("click",()=>{if(confirm("¿Restaurar el código inicial de esta lección?")){$("code").value=starterFor(lesson,active);paint();saveDraft();}});
+function clearCorrection(){if(!$("correction").hidden)hideFeedback();}
+$("answer-form").addEventListener("input",clearCorrection);
+$("code").addEventListener("input",()=>{clearCorrection();paint();saveDraft();});$("code").addEventListener("scroll",paint);$("code").addEventListener("keyup",paint);$("code").addEventListener("click",paint);
+$("code").addEventListener("keydown",e=>{if(e.key==="Tab"&&!e.shiftKey){e.preventDefault();clearCorrection();const c=$("code");c.setRangeText("    ",c.selectionStart,c.selectionEnd,"end");paint();saveDraft();}else if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();run();}});
+$("reset-code").addEventListener("click",()=>{if(confirm("¿Restaurar el código inicial de esta lección?")){clearCorrection();$("code").value=starterFor(lesson,active);paint();saveDraft();}});
 $("copy-code").addEventListener("click",()=>copy($("code").value,$("copy-code")));
 $("download-code").addEventListener("click",download);
 $("sim-copy").addEventListener("click",()=>copy($("sim-code").textContent,$("sim-copy")));

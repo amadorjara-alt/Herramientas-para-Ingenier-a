@@ -13,13 +13,14 @@ try{
   if([12,14,16,18,20].includes(p.code))document.documentElement.style.setProperty("--code-size",p.code+"px");
 }catch{}
 </script>
-<link rel="stylesheet" href="./studio.css?v=tutor-1">
+<link rel="icon" type="image/svg+xml" sizes="any" href="./assets/ingenieria-studio.svg">
+<link rel="stylesheet" href="./studio.css?v=studio-2">
 </head>
 <body class="lab-page">
 <a class="skip-link" href="#workspace">Ir al laboratorio</a>
 <div class="app">
 <header class="topbar">
-  <a class="brand" href="./" aria-label="Volver a Ingeniería Studio"><span class="brand-mark" aria-hidden="true">∑</span><span>Ingeniería<span class="brand-accent">.</span><small>STUDIO</small></span></a>
+  <a class="brand" href="./" aria-label="Volver a Ingeniería Studio"><img class="brandmark" src="./assets/ingenieria-studio.svg" width="40" height="40" alt=""><span>Ingeniería<small>STUDIO</small></span></a>
   <nav class="tabs course-tabs" role="tablist" aria-label="Lenguajes">
     <button role="tab" id="tab-python" aria-controls="workspace" aria-selected="true" data-lang="python" title="Python"><img class="software-logo python" src="./assets/python.svg" alt="">Python</button>
     <button role="tab" id="tab-sql" aria-controls="workspace" aria-selected="false" tabindex="-1" data-lang="sql" title="SQL · SQLite"><img class="software-logo sqlite" src="./assets/sqlite.svg" alt="">SQL</button>

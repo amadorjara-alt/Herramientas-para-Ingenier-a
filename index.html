@@ -13,13 +13,14 @@ try{
   if([12,14,16,18,20].includes(p.code))document.documentElement.style.setProperty("--code-size",p.code+"px");
 }catch{}
 </script>
-<link rel="stylesheet" href="./studio.css?v=semana-1">
+<link rel="icon" type="image/svg+xml" sizes="any" href="./assets/ingenieria-studio.svg">
+<link rel="stylesheet" href="./studio.css?v=studio-2">
 </head>
 <body class="academy-page">
 <a class="skip-link" href="#main">Ir al contenido de la lección</a>
 <div class="shell">
 <header class="topbar">
-  <a href="./" class="brand" aria-label="Ingeniería Studio"><span class="brandmark" aria-hidden="true">∑</span><span>Ingeniería<span class="accent">.</span><small>STUDIO</small></span></a>
+  <a href="./" class="brand" aria-label="Ingeniería Studio"><img class="brandmark" src="./assets/ingenieria-studio.svg" width="40" height="40" alt=""><span>Ingeniería<small>STUDIO</small></span></a>
   <nav id="tabs" class="course-tabs" role="tablist" aria-label="Cursos">
     <button role="tab" id="tab-python" aria-controls="main" aria-selected="true" data-lang="python" title="Python"><img class="software-logo python" src="./assets/python.svg" alt="">Python</button>
     <button role="tab" id="tab-sql" aria-controls="main" aria-selected="false" tabindex="-1" data-lang="sql" title="SQL · SQLite"><img class="software-logo sqlite" src="./assets/sqlite.svg" alt="">SQL</button>
@@ -88,10 +89,23 @@ try{
       <section class="editor-card" aria-label="Editor de código"><div class="work-head"><span><span class="file-dot"></span> <strong id="file-name"></strong></span><div><button class="small-btn" id="reset-code">Restaurar</button><button class="small-btn" id="copy-code">Copiar</button><button class="small-btn" id="download-code">Descargar ↓</button></div></div><div class="editor-main"><pre id="gutter" class="gutter" aria-hidden="true"></pre><div class="code-wrap"><pre id="highlight" aria-hidden="true"></pre><textarea id="code" aria-label="Editor de código" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-describedby="editor-help"></textarea></div></div><div class="editor-footer"><span id="line-pos">Línea 1</span><button class="small-btn" id="trace" hidden>▶ Paso a paso</button><button class="run-btn" id="run">▶ Ejecutar</button><button class="run-btn check-btn" id="check">✓ Comprobar</button></div></section>
       <section class="output-card card" aria-label="Resultados"><div class="work-head"><strong>Resultados</strong><button class="plain" id="clean">Limpiar</button></div><div class="result-status"><span id="status">Listo</span><span id="duration"></span></div><div id="output" class="output" role="log" aria-live="polite"><div class="empty-output"><span>›_</span><p>Ejecuta tu código para ver los resultados.</p></div></div><div class="result-footer" id="runtime-note"></div></section>
     </div>
-    <p class="editor-help" id="editor-help">Editor: Tab para sangría · Mayús + Tab para salir · Ctrl + Enter para ejecutar.</p>
+    <p class="editor-help" id="editor-help">Editor: Tab para sangría · Mayús + Tab para salir · Ctrl + Enter para ejecutar. Si tu intento falla, revisa «Cómo corregirlo» y busca casos resueltos.</p>
     <div class="card" id="trace-panel" hidden><div class="trace-heading"><h2>Ejecución paso a paso</h2><span id="step-count"></span></div><div id="trace-line"></div><table class="data-table" id="variables"><thead><tr><th>Variable</th><th>Valor</th></tr></thead><tbody></tbody></table><div class="trace-buttons"><button class="outline" id="trace-prev">← Atrás</button><input type="range" id="trace-slider" min="0" max="0" value="0" aria-label="Paso de ejecución"><button class="outline" id="trace-next">Siguiente →</button></div></div>
     <form id="answer-form" class="card answer" hidden><h2>Comprueba tu respuesta</h2><p id="answer-help"></p><div id="choice-list"></div><div class="answer-controls"><input id="answer-input" aria-label="Tu respuesta" placeholder="Escribe tu respuesta" autocomplete="off"><button class="primary" type="submit">Validar respuesta</button></div></form>
     <div id="feedback" class="feedback" role="status" tabindex="-1" hidden></div>
+    <section id="correction" aria-labelledby="correction-title" hidden>
+      <div class="correction-top">
+        <h3 id="correction-title">Cómo corregirlo</h3>
+        <button type="button" class="small-btn" id="edit-attempt">Volver al editor</button>
+      </div>
+      <p id="correction-tip"></p>
+      <div class="case-actions">
+        <button type="button" class="outline" id="find-cases" aria-describedby="case-note" aria-controls="case-list">Buscar casos resueltos</button>
+        <span id="case-note"></span>
+      </div>
+      <p id="case-status" role="status" hidden></p>
+      <ul id="case-list" hidden></ul>
+    </section>
     <section class="card review-panel" id="review-panel">
       <div class="review-top"><div><h2>Solucionario</h2><p id="unlock-note"></p></div><button class="outline" id="solution" aria-expanded="false" aria-controls="worked" disabled>Ver solución</button></div>
       <div id="worked" hidden></div>
@@ -104,6 +118,6 @@ try{
 </main>
 </div>
 </div>
-<script type="module" src="./academy.js?v=semana-1"></script>
+<script type="module" src="./academy.js?v=correccion-1"></script>
 </body>
 </html>
