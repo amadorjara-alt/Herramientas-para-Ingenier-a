@@ -13,7 +13,7 @@ try{
   if([12,14,16,18,20].includes(p.code))document.documentElement.style.setProperty("--code-size",p.code+"px");
 }catch{}
 </script>
-<link rel="stylesheet" href="./studio.css?v=tutor-1">
+<link rel="stylesheet" href="./studio.css?v=semana-1">
 </head>
 <body class="academy-page">
 <a class="skip-link" href="#main">Ir al contenido de la lección</a>
@@ -27,6 +27,7 @@ try{
     <button role="tab" id="tab-stata" aria-controls="main" aria-selected="false" tabindex="-1" data-lang="stata" title="Stata"><img class="software-logo stata" src="./assets/stata.svg" alt=""><span class="sr-only">Stata</span></button>
   </nav>
   <div class="top-actions">
+    <a class="top-action api-link" href="./apis.html" aria-label="Laboratorio de datos reales con APIs" title="Datos reales con APIs">APIs</a>
     <a class="top-action lab-link" id="free-lab" href="./lab.html" aria-label="Laboratorio libre" title="Laboratorio libre"><span class="top-action-symbol" aria-hidden="true">›_</span><span class="action-label">Laboratorio</span></a>
     <button id="focus-toggle" class="top-action" type="button" aria-pressed="false" aria-label="Modo concentración" title="Modo concentración (Esc para salir)"><span aria-hidden="true" class="top-action-symbol">⛶</span><span class="action-label" data-focus-text>Concentración</span></button>
     <details class="study-settings" id="study-settings">
@@ -98,12 +99,11 @@ try{
     </section>
     <button id="next-completed" class="primary" hidden>Continuar a la siguiente lección →</button>
   </section>
-  <section id="sim-panel" role="tabpanel" aria-labelledby="sim-tab" class="content-panel" hidden><div class="card sim-card"><div class="task-tag">LABORATORIO INTERACTIVO</div><h2 id="sim-title"></h2><p id="sim-desc"></p><div id="sim-controls"></div><div class="chart-area"><canvas id="sim-chart" width="800" height="280" aria-label="Gráfico estadístico"></canvas></div><div id="sim-stats" class="sim-stats"></div><div class="sample-head"><span id="sim-file">Código equivalente en R</span><button id="sim-copy" class="mini-btn">Copiar</button></div><pre class="sample-code" id="sim-code"></pre><p class="muted">Los gráficos de este simulador se calculan en el navegador y no requieren iniciar webR.</p></div></section>
+  <section id="sim-panel" role="tabpanel" aria-labelledby="sim-tab" class="content-panel" hidden><div class="card sim-card"><div class="task-tag">LABORATORIO INTERACTIVO</div><h2 id="sim-title"></h2><p id="sim-desc"></p><div id="sim-controls"></div><div class="chart-area"><canvas id="sim-chart" width="800" height="280" aria-label="Gráfico estadístico"></canvas></div><div id="sim-stats" class="sim-stats"></div><div class="sample-head"><span id="sim-file">Código equivalente en R</span><button id="sim-copy" class="mini-btn">Copiar</button></div><pre class="sample-code" id="sim-code"></pre><p class="muted">Los gráficos de este simulador se calculan en el navegador y no requieren iniciar webR.</p><a class="outline" href="./apis.html">Analizar datos reales con APIs ↗</a></div></section>
   <footer class="footer"><span>Ingeniería Studio · Prácticas de aprendizaje</span><span id="save-state">Borradores guardados localmente</span></footer>
 </main>
 </div>
 </div>
-<script type="module" src="./academy.js?v=tutor-2"></script>
+<script type="module" src="./academy.js?v=semana-1"></script>
 </body>
 </html>
-
